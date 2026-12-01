@@ -1,0 +1,159 @@
+import 'package:flutter/services.dart';
+
+import '../domain/entidades.dart';
+import '../domain/servicios.dart';
+
+const canalDispositivo = MethodChannel('optimo/dispositivo');
+const canalMedios = MethodChannel('optimo/medios');
+const canalApps = MethodChannel('optimo/apps');
+const canalAcciones = MethodChannel('optimo/acciones');
+
+int _i(Object? v) => (v as num?)?.toInt() ?? 0;
+
+class ServicioDispositivoCanal implements ServicioDispositivo {
+  @override
+  Future<Almacenamiento> almacenamiento() async {
+    final m = await canalDispositivo.invokeMapMethod<String, Object?>('almacenamiento') ?? {};
+    return Almacenamiento(total: _i(m['total']), libre: _i(m['libre']));
+  }
+
+  @override
+  Future<Memoria> memoria() async {
+    final m = await canalDispositivo.invokeMapMethod<String, Object?>('memoria') ?? {};
+    return Memoria(total: _i(m['total']), disponible: _i(m['disponible']), baja: m['baja'] == true);
+  }
+
+  @override
+  Future<Bateria> bateria() async {
+    final m = await canalDispositivo.invokeMapMethod<String, Object?>('bateria') ?? {};
+    return Bateria(
+      nivel: _i(m['nivel']),
+      temperaturaC: (m['temperatura'] as num?)?.toDouble() ?? 0,
+      salud: SaludBateria.values.asNameMap()[m['salud']] ?? SaludBateria.desconocida,
+      estado: EstadoCarga.values.asNameMap()[m['estado']] ?? EstadoCarga.desconocido,
+      conectado: m['conectado'] as String?,
+      voltajeMv: (m['voltaje'] as num?)?.toInt(),
+      tecnologia: m['tecnologia'] as String?,
+      ciclos: (m['ciclos'] as num?)?.toInt(),
+    );
+  }
+
+  @override
+  Future<InfoDispositivo> info() async {
+    final m = await canalDispositivo.invokeMapMethod<String, Object?>('info') ?? {};
+    return InfoDispositivo(
+      fabricante: m['fabricante'] as String? ?? '',
+      modelo: m['modelo'] as String? ?? '',
+      android: m['android'] as String? ?? '',
+      sdk: _i(m['sdk']),
+      abi: m['abi'] as String? ?? '',
+      pantalla: m['pantalla'] as String? ?? '',
+    );
+  }
+}
+
+List<ArchivoMedio> _lista(List<Object?>? l) =>
+    [for (final m in l ?? const []) ArchivoMedio.fromMap(m! as Map<Object?, Object?>)];
+
+class ServicioMediosCanal implements ServicioMedios {
+  @override
+  Future<List<ResumenCategoria>> categorias() async {
+    final l = await canalMedios.invokeListMethod<Object?>('categorias') ?? [];
+    return [
+      for (final o in l)
+        if (o case final Map<Object?, Object?> m)
+          ResumenCategoria(
+            categoria: Categoria.values.byName(m['categoria']! as String),
+            bytes: _i(m['bytes']),
+            cantidad: _i(m['cantidad']),
+            parcial: m['parcial'] == true,
+          ),
+    ];
+  }
+
+  @override
+  Future<List<ArchivoMedio>> archivosGrandes(int minBytes, {int limite = 300}) async => _lista(
+        await canalMedios.invokeListMethod<Object?>('archivosGrandes', {'minBytes': minBytes, 'limite': limite}),
+      );
+
+  @override
+  Future<List<ArchivoMedio>> capturas() async => _lista(await canalMedios.invokeListMethod<Object?>('capturas'));
+
+  @override
+  Future<List<ArchivoMedio>> videosAnteriores(DateTime antesDe) async => _lista(
+        await canalMedios.invokeListMethod<Object?>('videosAnteriores', {'antesDe': antesDe.millisecondsSinceEpoch}),
+      );
+
+  @override
+  Future<List<ArchivoMedio>> imagenes() async => _lista(await canalMedios.invokeListMethod<Object?>('imagenes'));
+
+  @override
+  Future<List<int>?> miniatura(String uri, int lado) =>
+      canalMedios.invokeMethod<Uint8List>('miniatura', {'uri': uri, 'lado': lado});
+
+  @override
+  Future<List<ArchivoMedio>> borrar(List<ArchivoMedio> archivos) async {
+    final borrados = await canalAcciones.invokeListMethod<String>(
+          'borrar',
+          {'uris': [for (final a in archivos) a.uri]},
+        ) ??
+        const [];
+    final set = borrados.toSet();
+    return [for (final a in archivos) if (set.contains(a.uri)) a];
+  }
+
+  @override
+  Future<void> abrir(ArchivoMedio archivo) =>
+      canalAcciones.invokeMethod('abrir', {'uri': archivo.uri, 'mime': archivo.mime});
+}
+
+/// Fuente del análisis: la usa el isolate a través de BackgroundIsolateBinaryMessenger.
+class FuenteAnalisisCanal implements FuenteAnalisis {
+  @override
+  Future<String?> huella(String uri) async {
+    try {
+      return await canalMedios.invokeMethod<String>('huella', {'uri': uri});
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  @override
+  Future<List<int>?> grises(String uri, int ancho, int alto) async {
+    try {
+      return await canalMedios.invokeMethod<Uint8List>('grises', {'uri': uri, 'ancho': ancho, 'alto': alto});
+    } on PlatformException {
+      return null;
+    }
+  }
+}
+
+class ServicioAppsCanal implements ServicioApps {
+  @override
+  Future<bool> tieneAccesoUso() async => await canalApps.invokeMethod<bool>('tieneAccesoUso') ?? false;
+
+  @override
+  Future<void> abrirAjustesAccesoUso() => canalAcciones.invokeMethod('abrirAccesoUso');
+
+  @override
+  Future<void> abrirInfoApp(String paquete) => canalAcciones.invokeMethod('abrirInfoApp', {'paquete': paquete});
+
+  @override
+  Future<List<UsoApp>> uso(DateTime desde) async {
+    final l = await canalApps.invokeListMethod<Object?>('uso', {'desde': desde.millisecondsSinceEpoch}) ?? [];
+    return [
+      for (final o in l)
+        if (o case final Map<Object?, Object?> m)
+          UsoApp(
+            paquete: m['paquete']! as String,
+            nombre: m['nombre'] as String? ?? m['paquete']! as String,
+            tiempoPrimerPlanoMs: _i(m['tiempo']),
+            bytesApp: (m['bytesApp'] as num?)?.toInt(),
+            bytesDatos: (m['bytesDatos'] as num?)?.toInt(),
+            bytesCache: (m['bytesCache'] as num?)?.toInt(),
+            ultimoUso: _i(m['ultimoUso']) > 0 ? DateTime.fromMillisecondsSinceEpoch(_i(m['ultimoUso'])) : null,
+            icono: m['icono'] as Uint8List?,
+          ),
+    ];
+  }
+}

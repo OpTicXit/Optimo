@@ -17,8 +17,9 @@ abstract class ServicioMedios {
   Future<List<ArchivoMedio>> imagenes();
   Future<List<int>?> miniatura(String uri, int lado);
 
-  /// Abre el diálogo del sistema para borrar. Devuelve true si el usuario aceptó.
-  Future<bool> borrar(List<ArchivoMedio> archivos);
+  /// Borra con el diálogo del sistema (Android 11+). Devuelve los que se borraron
+  /// (vacío si el usuario canceló).
+  Future<List<ArchivoMedio>> borrar(List<ArchivoMedio> archivos);
 
   /// Abre el archivo con la app del sistema que corresponda.
   Future<void> abrir(ArchivoMedio archivo);
@@ -47,6 +48,12 @@ abstract class ServicioPermisos {
   Future<EstadoPermiso> estadoMedios();
   Future<EstadoPermiso> pedirMedios();
   Future<void> abrirAjustesApp();
+}
+
+/// Ejecuta el análisis de duplicados (en un isolate en la app real).
+abstract class EjecutorAnalisis {
+  /// Emite [ProgresoAnalisis] y termina con un [ResultadoDuplicados].
+  Stream<Object> analizar(List<ArchivoMedio> imagenes, {int umbral = 6});
 }
 
 abstract class RepositorioHistorial {
