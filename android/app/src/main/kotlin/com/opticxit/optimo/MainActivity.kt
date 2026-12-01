@@ -37,12 +37,15 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler(MediosHandler(applicationContext))
         MethodChannel(mensajero, "optimo/apps", StandardMethodCodec.INSTANCE, mensajero.makeBackgroundTaskQueue())
             .setMethodCallHandler(AppsHandler(applicationContext))
+        MethodChannel(mensajero, "optimo/revision", StandardMethodCodec.INSTANCE, mensajero.makeBackgroundTaskQueue())
+            .setMethodCallHandler(RevisionHandler(applicationContext))
         MethodChannel(mensajero, "optimo/acciones").setMethodCallHandler { call, result ->
             when (call.method) {
                 "borrar" -> borrar(call.argument<List<String>>("uris") ?: emptyList(), result)
                 "abrir" -> abrir(call.argument<String>("uri")!!, call.argument<String>("mime"), result)
                 "abrirInfoApp" -> abrirInfoApp(call.argument<String>("paquete")!!, result)
                 "abrirAccesoUso" -> abrirAccesoUso(result)
+                "abrirAjuste" -> abrirAjuste(call.argument<String>("ajuste")!!, result)
                 else -> result.notImplemented()
             }
         }
@@ -132,6 +135,35 @@ class MainActivity : FlutterActivity() {
             }
         }
         result.success(true)
+    }
+
+    /** Abre una pantalla de Ajustes del sistema; prueba alternativas si el fabricante no la tiene. */
+    private fun abrirAjuste(ajuste: String, result: MethodChannel.Result) {
+        val opciones = when (ajuste) {
+            "desarrollador" -> listOf(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, Settings.ACTION_DEVICE_INFO_SETTINGS)
+            "accesibilidad" -> listOf(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            "ahorroBateria" -> listOf(Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY)
+            "almacenamiento" -> listOf(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
+            "actualizacion" -> listOf("android.settings.SYSTEM_UPDATE_SETTINGS", Settings.ACTION_DEVICE_INFO_SETTINGS)
+            "infoDispositivo" -> listOf(Settings.ACTION_DEVICE_INFO_SETTINGS)
+            "fondo" -> listOf(Intent.ACTION_SET_WALLPAPER)
+            else -> listOf(Settings.ACTION_SETTINGS)
+        }
+        for (accion in opciones + Settings.ACTION_SETTINGS) {
+            try {
+                val intent = Intent(accion)
+                if (accion == Intent.ACTION_SET_WALLPAPER) {
+                    startActivity(Intent.createChooser(intent, null))
+                } else {
+                    startActivity(intent)
+                }
+                result.success(true)
+                return
+            } catch (e: ActivityNotFoundException) {
+                // siguiente alternativa
+            }
+        }
+        result.success(false)
     }
 
     companion object {

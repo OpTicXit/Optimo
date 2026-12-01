@@ -80,6 +80,7 @@ class AppsHandler(private val ctx: Context) : MethodChannel.MethodCallHandler {
                 "tiempo" to (est?.totalTimeInForeground ?: 0L),
                 "ultimoUso" to (est?.lastTimeUsed ?: 0L),
                 "icono" to icono(pm.getApplicationIcon(ai)),
+                "sistema" to ((ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0),
             )
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 try {

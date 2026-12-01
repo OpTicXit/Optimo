@@ -15,6 +15,10 @@
     <!-- Tiempo de uso y tamaño de cada app. El usuario lo activa en Ajustes > Acceso a datos de uso. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
+    <!-- Modo avanzado (opcional): el usuario lo concede desde una PC con ADB. Solo se usa para
+         cambiar la velocidad de las animaciones del sistema, y se puede deshacer. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <application
         android:label="Optimo"
