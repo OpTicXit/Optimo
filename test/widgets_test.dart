@@ -1,0 +1,212 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:optimo/app.dart';
+import 'package:optimo/data/almacen_local.dart';
+import 'package:optimo/domain/ajustes.dart';
+import 'package:optimo/domain/entidades.dart';
+import 'package:optimo/domain/servicios.dart';
+import 'package:optimo/presentation/providers.dart';
+
+import 'falsos.dart';
+
+class Montaje {
+  Montaje(this.medios, this.apps, this.permisos, this.historial);
+  final MediosFalso medios;
+  final AppsFalso apps;
+  final PermisosFalso permisos;
+  final HistorialEnMemoria historial;
+}
+
+Future<Montaje> montar(
+  WidgetTester tester, {
+  MediosFalso? medios,
+  AppsFalso? apps,
+  PermisosFalso? permisos,
+  Ajustes ajustes = const Ajustes(introVista: true),
+  int sdk = 35,
+}) async {
+  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.devicePixelRatio = 2.6;
+  addTearDown(tester.view.reset);
+  final m = Montaje(medios ?? MediosFalso(), apps ?? AppsFalso(), permisos ?? PermisosFalso(), HistorialEnMemoria());
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      servicioDispositivoProvider.overrideWithValue(DispositivoFalso(sdk: sdk)),
+      servicioMediosProvider.overrideWithValue(m.medios),
+      servicioAppsProvider.overrideWithValue(m.apps),
+      servicioPermisosProvider.overrideWithValue(m.permisos),
+      ejecutorAnalisisProvider.overrideWithValue(EjecutorFalso(FuenteFalsa())),
+      repoHistorialProvider.overrideWithValue(m.historial),
+      repoAjustesProvider.overrideWithValue(AjustesEnMemoria(ajustes)),
+    ],
+    child: const OptimoApp(),
+  ));
+  await tester.pumpAndSettle();
+  return m;
+}
+
+Future<void> irA(WidgetTester tester, String pestana) async {
+  await tester.tap(find.text(pestana).last);
+  await tester.pumpAndSettle();
+}
+
+Future<void> abrirHerramienta(WidgetTester tester, String nombre) async {
+  await irA(tester, 'Limpiar');
+  await tester.tap(find.text(nombre));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('la introducción tiene 3 pasos y lleva al panel', (tester) async {
+    await montar(tester, ajustes: const Ajustes());
+    expect(find.text('Libera espacio de verdad'), findsOneWidget);
+    await tester.tap(find.text('Siguiente'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sin trucos'), findsOneWidget);
+    await tester.tap(find.text('Siguiente'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Empezar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Almacenamiento'), findsOneWidget);
+  });
+
+  testWidgets('el panel muestra almacenamiento, batería, RAM informativa y equipo', (tester) async {
+    await montar(tester);
+    expect(find.text('32,0 GB'), findsOneWidget); // libre
+    expect(find.text('libres de 128 GB'), findsOneWidget);
+    expect(find.text('75 %'), findsOneWidget); // usado
+    expect(find.text('76 %'), findsOneWidget); // batería
+    expect(find.text('Cargando (USB)'), findsOneWidget);
+    await tester.dragUntilVisible(find.textContaining('Pixel 8'), find.byType(Scrollable).first, const Offset(0, -300));
+    expect(find.textContaining('no hace el teléfono más rápido'), findsOneWidget);
+    expect(find.textContaining('Google Pixel 8'), findsOneWidget);
+  });
+
+  testWidgets('ningún texto promete velocidad ni usa alarmas falsas', (tester) async {
+    await montar(tester);
+    for (final p in ['Panel', 'Limpiar', 'Apps', 'Historial']) {
+      await irA(tester, p);
+      final textos = tester.widgetList<Text>(find.byType(Text)).map((t) => (t.data ?? '').toLowerCase()).join(' ');
+      for (final prohibida in ['boost', 'acelerar tu', 'virus', 'enfriar', 'peligro', 'urgente']) {
+        expect(textos.contains(prohibida), isFalse, reason: '"$prohibida" en $p');
+      }
+    }
+  });
+
+  testWidgets('sin permiso se explica el motivo antes de pedirlo', (tester) async {
+    final m = await montar(tester, permisos: PermisosFalso(EstadoPermiso.denegado));
+    await abrirHerramienta(tester, 'Archivos grandes');
+    expect(find.text('Permiso para leer tus fotos, videos y audio'), findsOneWidget);
+    expect(m.permisos.pedidos, 0);
+    await tester.tap(find.text('Dar permiso'));
+    await tester.pumpAndSettle();
+    expect(m.permisos.pedidos, 1);
+    expect(find.text('video_1'), findsOneWidget);
+  });
+
+  testWidgets('archivos grandes: seleccionar, borrar con el sistema y registrar en el historial', (tester) async {
+    final m = await montar(tester);
+    await abrirHerramienta(tester, 'Archivos grandes');
+    expect(find.text('video_1'), findsOneWidget);
+    expect(find.text('video_2'), findsOneWidget);
+    await tester.tap(find.byType(Checkbox).at(1)); // el primero es "Seleccionar todo"
+    await tester.pumpAndSettle();
+    expect(find.text('Borrar 1 · 900 MB'), findsOneWidget);
+    await tester.tap(find.text('Borrar 1 · 900 MB'));
+    await tester.pumpAndSettle();
+    expect(m.medios.borrados.single.id, 1);
+    expect(m.historial.todos().single.bytes, 900 * mb);
+    expect(find.text('video_1'), findsNothing);
+    expect(find.textContaining('Liberaste 900 MB'), findsOneWidget);
+  });
+
+  testWidgets('si el usuario cancela el diálogo del sistema no se registra nada', (tester) async {
+    final m = await montar(tester, medios: MediosFalso(aceptarBorrado: false));
+    await abrirHerramienta(tester, 'Archivos grandes');
+    await tester.tap(find.byType(Checkbox).at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Borrar 1'));
+    await tester.pumpAndSettle();
+    expect(m.historial.todos(), isEmpty);
+    expect(find.text('video_1'), findsOneWidget);
+  });
+
+  testWidgets('en Android 10 o anterior Optimo pide confirmación propia', (tester) async {
+    final m = await montar(tester, sdk: 29);
+    await abrirHerramienta(tester, 'Archivos grandes');
+    await tester.tap(find.byType(Checkbox).at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Borrar 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Borrar 1 archivo?'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(m.medios.borrados, isEmpty);
+  });
+
+  testWidgets('duplicados: analiza con progreso y preselecciona solo la copia exacta', (tester) async {
+    await montar(tester);
+    await abrirHerramienta(tester, 'Fotos duplicadas y parecidas');
+    await tester.tap(find.text('Analizar fotos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Duplicadas (1)'), findsOneWidget);
+    expect(find.text('Parecidas (1)'), findsOneWidget);
+    expect(find.textContaining('Borrar 1 ·'), findsOneWidget); // solo la copia exacta
+  });
+
+  testWidgets('capturas agrupadas por mes', (tester) async {
+    await montar(tester);
+    await abrirHerramienta(tester, 'Capturas de pantalla');
+    expect(find.text('Noviembre de 2026'), findsOneWidget);
+    expect(find.text('Septiembre de 2026'), findsOneWidget);
+    await tester.tap(find.text('Noviembre de 2026'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Borrar 4'), findsOneWidget); // las capturas se preseleccionan
+  });
+
+  testWidgets('categorías muestran la vista parcial con explicación', (tester) async {
+    await montar(tester);
+    await abrirHerramienta(tester, 'Almacenamiento por categorías');
+    expect(find.text('Videos'), findsOneWidget);
+    expect(find.text('30,0 GB'), findsOneWidget);
+    await tester.dragUntilVisible(find.textContaining('Vista parcial:'), find.byType(Scrollable).last, const Offset(0, -300));
+    expect(find.textContaining('Vista parcial:'), findsOneWidget);
+  });
+
+  testWidgets('apps: explica el acceso de uso y abre Ajustes; nunca desinstala', (tester) async {
+    final m = await montar(tester);
+    await irA(tester, 'Apps');
+    expect(find.text('Activa el acceso a datos de uso'), findsOneWidget);
+    await tester.tap(find.text('Abrir Ajustes'));
+    await tester.pumpAndSettle();
+    expect(m.apps.ajustesAbiertos, 1);
+  });
+
+  testWidgets('apps con acceso: ordenadas por tiempo y abren su página de información', (tester) async {
+    final m = await montar(tester, apps: AppsFalso(acceso: true));
+    await irA(tester, 'Apps');
+    expect(find.text('4 h 5 min'), findsOneWidget); // total
+    final yVideos = tester.getTopLeft(find.widgetWithText(ListTile, 'Videos')).dy;
+    final yChat = tester.getTopLeft(find.widgetWithText(ListTile, 'Chat')).dy;
+    expect(yVideos, lessThan(yChat));
+    await tester.tap(find.widgetWithText(ListTile, 'Chat'));
+    await tester.pumpAndSettle();
+    expect(m.apps.infoAbierta, ['com.ejemplo.chat']);
+  });
+
+  testWidgets('el historial suma lo liberado', (tester) async {
+    final m = await montar(tester);
+    await m.historial.agregar(RegistroLimpieza(
+        fecha: DateTime.now(), bytes: 2 * gb, cantidad: 3, origen: OrigenLimpieza.videosAntiguos));
+    await m.historial.agregar(RegistroLimpieza(
+        fecha: DateTime.now(), bytes: gb ~/ 2, cantidad: 10, origen: OrigenLimpieza.capturas));
+    // recarga del notifier
+    final contenedor = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+    contenedor.invalidate(historialProvider);
+    await irA(tester, 'Historial');
+    expect(find.text('2,5 GB'), findsOneWidget);
+    expect(find.text('Videos antiguos'), findsOneWidget);
+    expect(find.text('13 archivos en 2 limpiezas'), findsOneWidget);
+  });
+}

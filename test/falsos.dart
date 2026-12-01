@@ -1,0 +1,161 @@
+import 'dart:async';
+
+import 'package:optimo/data/almacen_local.dart';
+import 'package:optimo/domain/entidades.dart';
+import 'package:optimo/domain/logica/analizador.dart';
+import 'package:optimo/domain/servicios.dart';
+
+const gb = 1024 * 1024 * 1024, mb = 1024 * 1024;
+
+class DispositivoFalso implements ServicioDispositivo {
+  DispositivoFalso({this.sdk = 35});
+  final int sdk;
+  @override
+  Future<Almacenamiento> almacenamiento() async => const Almacenamiento(total: 128 * gb, libre: 32 * gb);
+  @override
+  Future<Memoria> memoria() async => const Memoria(total: 8 * gb, disponible: 3 * gb, baja: false);
+  @override
+  Future<Bateria> bateria() async => const Bateria(
+        nivel: 76,
+        temperaturaC: 31.5,
+        salud: SaludBateria.buena,
+        estado: EstadoCarga.cargando,
+        conectado: 'usb',
+        voltajeMv: 4123,
+        tecnologia: 'Li-ion',
+        ciclos: 212,
+      );
+  @override
+  Future<InfoDispositivo> info() async => InfoDispositivo(
+        fabricante: 'Google',
+        modelo: 'Pixel 8',
+        android: '16',
+        sdk: sdk,
+        abi: 'arm64-v8a',
+        pantalla: '1080 × 2400',
+      );
+}
+
+ArchivoMedio archivo(int id, {int tamano = 10 * mb, TipoMedio tipo = TipoMedio.imagen, DateTime? fecha}) =>
+    ArchivoMedio(
+      id: id,
+      uri: 'content://media/external/${tipo.name}/$id',
+      nombre: '${tipo.name}_$id',
+      tamano: tamano,
+      fecha: fecha ?? DateTime(2026, 6, 1 + id % 27),
+      tipo: tipo,
+      ancho: 1000,
+      alto: 1000,
+    );
+
+class MediosFalso implements ServicioMedios {
+  MediosFalso({List<ArchivoMedio>? grandes, this.aceptarBorrado = true})
+      : grandesLista = grandes ??
+            [
+              archivo(1, tamano: 900 * mb, tipo: TipoMedio.video),
+              archivo(2, tamano: 300 * mb, tipo: TipoMedio.video),
+              archivo(3, tamano: 150 * mb, tipo: TipoMedio.documento),
+            ];
+  final List<ArchivoMedio> grandesLista;
+  bool aceptarBorrado;
+  final borrados = <ArchivoMedio>[];
+
+  @override
+  Future<List<ResumenCategoria>> categorias() async => const [
+        ResumenCategoria(categoria: Categoria.fotos, bytes: 20 * gb, cantidad: 5000),
+        ResumenCategoria(categoria: Categoria.videos, bytes: 30 * gb, cantidad: 300),
+        ResumenCategoria(categoria: Categoria.audio, bytes: 2 * gb, cantidad: 400),
+        ResumenCategoria(categoria: Categoria.documentos, bytes: 100 * mb, cantidad: 12, parcial: true),
+        ResumenCategoria(categoria: Categoria.descargas, bytes: 3 * gb, cantidad: 80, parcial: true),
+      ];
+  @override
+  Future<List<ArchivoMedio>> archivosGrandes(int minBytes, {int limite = 300}) async =>
+      [for (final a in grandesLista) if (a.tamano >= minBytes && !borrados.contains(a)) a];
+  @override
+  Future<List<ArchivoMedio>> capturas() async => [
+        for (var i = 0; i < 4; i++) archivo(100 + i, tamano: mb, fecha: DateTime(2026, 11, i + 1)),
+        archivo(110, tamano: mb, fecha: DateTime(2026, 9, 3)),
+      ].where((a) => !borrados.contains(a)).toList();
+  @override
+  Future<List<ArchivoMedio>> videosAnteriores(DateTime antesDe) async =>
+      [archivo(200, tipo: TipoMedio.video, tamano: 500 * mb, fecha: DateTime(2025, 1, 5))];
+  @override
+  Future<List<ArchivoMedio>> imagenes() async => [for (var i = 0; i < 6; i++) archivo(300 + i)];
+  @override
+  Future<List<int>?> miniatura(String uri, int lado) async => null;
+  @override
+  Future<List<ArchivoMedio>> borrar(List<ArchivoMedio> archivos) async {
+    if (!aceptarBorrado) return const [];
+    borrados.addAll(archivos);
+    return archivos;
+  }
+
+  @override
+  Future<void> abrir(ArchivoMedio archivo) async {}
+}
+
+class AppsFalso implements ServicioApps {
+  AppsFalso({this.acceso = false});
+  bool acceso;
+  var ajustesAbiertos = 0;
+  final infoAbierta = <String>[];
+  @override
+  Future<bool> tieneAccesoUso() async => acceso;
+  @override
+  Future<void> abrirAjustesAccesoUso() async => ajustesAbiertos++;
+  @override
+  Future<void> abrirInfoApp(String paquete) async => infoAbierta.add(paquete);
+  @override
+  Future<List<UsoApp>> uso(DateTime desde) async => const [
+        UsoApp(paquete: 'com.ejemplo.chat', nombre: 'Chat', tiempoPrimerPlanoMs: 95 * 60000, bytesApp: 200 * mb),
+        UsoApp(paquete: 'com.ejemplo.video', nombre: 'Videos', tiempoPrimerPlanoMs: 140 * 60000, bytesApp: 900 * mb),
+        UsoApp(paquete: 'com.ejemplo.mapas', nombre: 'Mapas', tiempoPrimerPlanoMs: 10 * 60000),
+      ];
+}
+
+class PermisosFalso implements ServicioPermisos {
+  PermisosFalso([this.estado = EstadoPermiso.concedido, this.alPedir = EstadoPermiso.concedido]);
+  EstadoPermiso estado;
+  EstadoPermiso alPedir;
+  var pedidos = 0;
+  @override
+  Future<EstadoPermiso> estadoMedios() async => estado;
+  @override
+  Future<EstadoPermiso> pedirMedios() async {
+    pedidos++;
+    return estado = alPedir;
+  }
+
+  @override
+  Future<void> abrirAjustesApp() async {}
+}
+
+/// Ejecuta el análisis real (en el mismo isolate) con una fuente falsa.
+class EjecutorFalso implements EjecutorAnalisis {
+  EjecutorFalso(this.fuente);
+  final FuenteAnalisis fuente;
+  @override
+  Stream<Object> analizar(List<ArchivoMedio> imagenes, {int umbral = 6}) {
+    final c = StreamController<Object>();
+    analizarDuplicados(imagenes, fuente, umbral: umbral, progreso: c.add).then((r) {
+      c.add(r);
+      c.close();
+    });
+    return c.stream;
+  }
+}
+
+/// 300 y 301 son copias exactas; 302 es parecida a 300; el resto, distintas.
+class FuenteFalsa implements FuenteAnalisis {
+  @override
+  Future<String?> huella(String uri) async => uri.endsWith('/300') || uri.endsWith('/301') ? 'igual' : uri;
+  @override
+  Future<List<int>?> grises(String uri, int ancho, int alto) async {
+    final id = int.parse(uri.split('/').last);
+    if (id <= 302) return [for (var y = 0; y < 8; y++) for (var x = 0; x < 9; x++) 255 - x * 28 + (id == 302 ? (x == 3 ? 20 : 0) : 0)];
+    // patrones muy distintos entre sí
+    return [for (var i = 0; i < 72; i++) ((i * (id * 37 + 11)) % 251)];
+  }
+}
+
+HistorialEnMemoria historialVacio() => HistorialEnMemoria();
