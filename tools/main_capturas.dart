@@ -18,6 +18,7 @@ import 'package:optimo/presentation/limpiar/duplicados_page.dart';
 import 'package:optimo/presentation/limpiar/grandes_page.dart';
 import 'package:optimo/presentation/limpiar/meses_page.dart';
 import 'package:optimo/presentation/providers.dart';
+import 'package:optimo/presentation/mantenimiento/mantenimiento_notifier.dart';
 import 'package:optimo/presentation/mantenimiento/mantenimiento_page.dart';
 import 'package:optimo/presentation/revision/revision_page.dart';
 
@@ -139,12 +140,12 @@ class _Apps implements ServicioApps {
   Future<bool> desinstalar(String paquete) async => true;
   @override
   Future<List<UsoApp>> uso(DateTime desde) async => const [
-        UsoApp(paquete: 'a', nombre: 'Mensajes', tiempoPrimerPlanoMs: 96 * 60000, bytesApp: 1 * _gb + 400 * _mb),
-        UsoApp(paquete: 'b', nombre: 'Videos', tiempoPrimerPlanoMs: 71 * 60000, bytesApp: 820 * _mb),
-        UsoApp(paquete: 'c', nombre: 'Navegador', tiempoPrimerPlanoMs: 44 * 60000, bytesApp: 610 * _mb),
-        UsoApp(paquete: 'd', nombre: 'Música', tiempoPrimerPlanoMs: 32 * 60000, bytesApp: 2 * _gb),
-        UsoApp(paquete: 'e', nombre: 'Mapas', tiempoPrimerPlanoMs: 18 * 60000, bytesApp: 350 * _mb),
-        UsoApp(paquete: 'f', nombre: 'Correo', tiempoPrimerPlanoMs: 9 * 60000, bytesApp: 290 * _mb),
+        UsoApp(paquete: 'a', nombre: 'Mensajes', tiempoPrimerPlanoMs: 96 * 60000, bytesApp: 1 * _gb + 400 * _mb, bytesCache: 900 * _mb),
+        UsoApp(paquete: 'b', nombre: 'Videos', tiempoPrimerPlanoMs: 71 * 60000, bytesApp: 820 * _mb, bytesCache: 1 * _gb + 200 * _mb),
+        UsoApp(paquete: 'c', nombre: 'Navegador', tiempoPrimerPlanoMs: 44 * 60000, bytesApp: 610 * _mb, bytesCache: 640 * _mb),
+        UsoApp(paquete: 'd', nombre: 'Música', tiempoPrimerPlanoMs: 32 * 60000, bytesApp: 2 * _gb, bytesCache: 410 * _mb),
+        UsoApp(paquete: 'e', nombre: 'Mapas', tiempoPrimerPlanoMs: 18 * 60000, bytesApp: 350 * _mb, bytesCache: 260 * _mb),
+        UsoApp(paquete: 'f', nombre: 'Correo', tiempoPrimerPlanoMs: 9 * 60000, bytesApp: 290 * _mb, bytesCache: 120 * _mb),
         UsoApp(paquete: 'g', nombre: 'Cámara', tiempoPrimerPlanoMs: 4 * 60000, bytesApp: 120 * _mb),
         UsoApp(paquete: 'h', nombre: 'Juego de carreras', tiempoPrimerPlanoMs: 0, bytesApp: 1 * _gb + 600 * _mb),
         UsoApp(paquete: 'i', nombre: 'Editor de video', tiempoPrimerPlanoMs: 0, bytesApp: 480 * _mb),
@@ -257,6 +258,7 @@ void main() {
   };
   if (ruta != null) {
     if (q['ruta'] == 'duplicados') unawaited(contenedor.read(analisisProvider.notifier).iniciar());
+    if (q['ruta'] == 'mantenimiento') unawaited(contenedor.read(mantenimientoProvider.notifier).analizar());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       navegador.currentState?.push(PageRouteBuilder<void>(pageBuilder: (_, _, _) => ruta));
     });

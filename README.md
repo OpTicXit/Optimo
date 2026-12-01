@@ -1,111 +1,279 @@
 <p align="center">
-  <img src="store/graficos/grafico-funciones.png" alt="Optimo" width="720">
+  <img src="store/graficos/portada.png" alt="Optimo: el optimizador honesto para Android" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/OpTicXit/Optimo/actions/workflows/ci.yml"><img src="https://github.com/OpTicXit/Optimo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/OpTicXit/Optimo/releases"><img src="https://img.shields.io/github/v/release/OpTicXit/Optimo?label=versi%C3%B3n" alt="Versión"></a>
-  <img src="https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter" alt="Flutter">
-  <img src="https://img.shields.io/badge/Kotlin-canales%20nativos-7F52FF?logo=kotlin" alt="Kotlin">
-  <img src="https://img.shields.io/badge/Android-7.0%2B%20(API%2024)-3DDC84?logo=android" alt="Android 7+">
-  <img src="https://img.shields.io/badge/internet-no%20requiere-0F766E" alt="Sin internet">
+  <a href="https://github.com/OpTicXit/Optimo/releases/latest"><img src="https://img.shields.io/github/v/release/OpTicXit/Optimo?label=descargar&style=for-the-badge&color=0F766E" alt="Descargar"></a>
+  <a href="https://github.com/OpTicXit/Optimo/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/OpTicXit/Optimo/ci.yml?label=pruebas&style=for-the-badge" alt="Pruebas"></a>
+  <img src="https://img.shields.io/badge/Android-7.0%2B-34D399?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+">
+  <img src="https://img.shields.io/badge/internet-no%20lo%20usa-111A2E?style=for-the-badge" alt="Sin internet">
 </p>
 
-# Optimo
+<p align="center">
+  <img src="https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Kotlin-canales%20nativos-7F52FF?logo=kotlin" alt="Kotlin">
+  <img src="https://img.shields.io/badge/Riverpod-3-0F766E" alt="Riverpod">
+  <img src="https://img.shields.io/badge/Shizuku-opcional-34D399" alt="Shizuku opcional">
+  <img src="https://img.shields.io/badge/pruebas-59-34D399" alt="59 pruebas">
+</p>
 
-**Un optimizador honesto para Android.** Libera espacio y entiende tu teléfono con datos reales.
-Sin "boost" de RAM, sin "enfriar la CPU", sin alertas falsas de virus y sin permiso de internet.
+<h3 align="center">Libera espacio y entiende tu teléfono, con datos reales.<br>Sin "boost" de RAM, sin alertas falsas de virus y sin permiso de internet.</h3>
 
-**Google Play:** próximamente.
+<p align="center"><b>Google Play:</b> próximamente &nbsp;·&nbsp; <a href="https://github.com/OpTicXit/Optimo/releases/latest">Descargar el APK</a> &nbsp;·&nbsp; <a href="https://opticxit.github.io/Optimo/privacy.html">Privacidad</a></p>
 
-| Panel | Revisión | Duplicadas | Uso de apps |
-|---|---|---|---|
-| <img src="store/capturas/01-panel.png" width="200"> | <img src="store/capturas/09-revision.png" width="200"> | <img src="store/capturas/04-duplicadas.png" width="200"> | <img src="store/capturas/05-uso-de-apps.png" width="200"> |
+---
+
+## ¿Por qué otro optimizador?
+
+La mayoría de los "limpiadores" de Android viven de asustar: avisos de virus que no existen, una RAM "al 90 %" que hay que "liberar" y botones que "enfrían la CPU". Optimo hace lo contrario. Te muestra qué ocupa espacio, te explica qué afecta de verdad al rendimiento y mide el resultado de cada cambio.
+
+| | Limpiador típico | **Optimo** |
+|---|:---:|:---:|
+| Alertas de virus o de "peligro" | ⚠️ Sí | ✅ Nunca |
+| "Liberar RAM" presentado como más velocidad | ⚠️ Sí | ✅ Opcional, con la RAM medida y la aclaración de que no acelera |
+| Anuncios y rastreadores | ⚠️ Sí | ✅ Ninguno |
+| Permiso de internet | ⚠️ Sí | ✅ No lo pide |
+| Acceso a **todos** tus archivos | ⚠️ A menudo | ✅ Solo fotos, videos y audio |
+| Borra o desinstala sin preguntar | ⚠️ A veces | ✅ Android te pide confirmar cada vez |
+| Te muestra el antes y el después | ❌ | ✅ Medido |
 
 ## Funciones
 
-- **Mantenimiento completo:** analiza hardware (procesador, núcleos y frecuencias, pantalla, sensores), batería, almacenamiento, sistema, apps y archivos; propone un plan, aplica lo elegido y muestra el **antes y el después medido**.
-- **Shizuku (opcional):** lista cerrada de comandos de ADB: `pm trim-caches`, `cmd package bg-dexopt-job` (compilación ART), escalas de animación, `am kill-all` (cerrar apps en segundo plano, con advertencia de que no acelera) y activar el modo avanzado sin PC.
-- **Revisión del teléfono:** puntuación de salud con reglas medibles (espacio libre, estado térmico, ahorro de batería, escala de animaciones, fondo animado, parche de seguridad, días encendido, apps sin uso en 30 días y cachés grandes). Cada recomendación abre el ajuste exacto del sistema.
-- **Modo avanzado (ADB):** con `WRITE_SECURE_SETTINGS` concedido desde una PC, cambia las escalas de animación (0x, 0,5x o 1x) desde la app y permite deshacerlo.
-- **Apps sin usar y caché:** selección múltiple para desinstalar (diálogo del sistema por cada app) y borrado de la caché de todas las apps con **Shizuku** (`pm trim-caches`) o app por app con una guía. Optimo mide lo liberado.
-- **Actualizaciones y novedades:** actualización dentro de la app con Google Play (In-App Updates) y pantalla con el número de versión y las novedades (`assets/novedades.json`) después de cada actualización.
-- **Panel:** almacenamiento usado y libre, batería (nivel, temperatura, salud, carga y ciclos), RAM (solo informativa) e información del equipo.
-- **Por categorías:** fotos, videos, audio, documentos y descargas (MediaStore).
-- **Archivos grandes:** umbral configurable, vista previa y borrado con `MediaStore.createDeleteRequest` (Android 11+).
-- **Fotos duplicadas y parecidas:** duplicados exactos por SHA-256 (solo entre fotos del mismo tamaño) y parecidas por **dHash** de 64 bits con un **árbol BK**. Corre en un **isolate** con progreso y se puede cancelar.
-- **Capturas de pantalla y videos antiguos:** agrupados por mes.
-- **Uso de apps:** tiempo de pantalla (`UsageStatsManager`) y tamaño (`StorageStatsManager`). Solo abre la página de la app en Ajustes; nunca desinstala.
-- **Historial:** espacio liberado en total y por mes (fl_chart).
-- Material 3 con la paleta **Menta y grafito**, tema claro y oscuro, y animaciones suaves.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## Cumplimiento de las políticas de Google Play
+### 🛠️ Mantenimiento completo
+Revisa el hardware (chip, núcleos, frecuencia, pantalla, sensores), la batería, el almacenamiento, el sistema, las apps y los archivos. Después te propone un plan, aplica solo lo que marques y termina con un **informe del antes y el después**: espacio libre, caché, RAM y puntuación.
 
-| Regla | Cómo la cumple Optimo |
+</td>
+<td width="50%" valign="top">
+
+### 🩺 Revisión del teléfono
+Una puntuación de salud basada en lo que de verdad pesa: espacio libre, temperatura, ahorro de batería, velocidad de las animaciones, fondo animado, parche de seguridad, días sin reiniciar, apps olvidadas y cachés grandes. Cada recomendación abre el ajuste exacto del sistema.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🖼️ Fotos duplicadas y parecidas
+Copias exactas por **SHA-256** (solo entre fotos del mismo tamaño, para ir rápido) y fotos casi iguales por **hash perceptual dHash** con un **árbol BK**. Corre en un *isolate* con progreso, se puede cancelar y te sugiere cuál conservar.
+
+</td>
+<td valign="top">
+
+### 📦 Archivos grandes, capturas y videos
+Los archivos más pesados del teléfono, desde el umbral que elijas, con vista previa. Capturas de pantalla y videos antiguos agrupados por mes. Todo se borra con el diálogo oficial de Android.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 📱 Apps: uso, tamaño y caché
+Tiempo de pantalla de hoy o de la semana, tamaño de cada app y las que no abres hace un mes. Marcas varias y Android te pide confirmar cada desinstalación. La caché se borra de **todas a la vez con Shizuku** o app por app con una guía.
+
+</td>
+<td valign="top">
+
+### 🔋 Panel en vivo
+Almacenamiento, batería (nivel, temperatura, salud, ciclos, voltaje), RAM e información del equipo, con gráficos animados (fl_chart) y un historial de todo el espacio que liberaste.
+
+</td>
+</tr>
+</table>
+
+## Capturas
+
+<table>
+<tr>
+<td align="center"><img src="store/capturas/01-panel.png" width="210"><br><sub><b>Panel</b></sub></td>
+<td align="center"><img src="store/capturas/10-mantenimiento.png" width="210"><br><sub><b>Mantenimiento completo</b></sub></td>
+<td align="center"><img src="store/capturas/09-revision.png" width="210"><br><sub><b>Revisión del teléfono</b></sub></td>
+<td align="center"><img src="store/capturas/04-duplicadas.png" width="210"><br><sub><b>Duplicadas y parecidas</b></sub></td>
+</tr>
+<tr>
+<td align="center"><img src="store/capturas/03-archivos-grandes.png" width="210"><br><sub><b>Archivos grandes</b></sub></td>
+<td align="center"><img src="store/capturas/05-uso-de-apps.png" width="210"><br><sub><b>Uso de apps</b></sub></td>
+<td align="center"><img src="store/capturas/06-historial.png" width="210"><br><sub><b>Historial</b></sub></td>
+<td align="center"><img src="store/capturas/11-mantenimiento-oscuro.png" width="210"><br><sub><b>Tema oscuro</b></sub></td>
+</tr>
+</table>
+
+## Instalar
+
+1. Abre la [última versión](https://github.com/OpTicXit/Optimo/releases/latest) desde el teléfono.
+2. Descarga el archivo `.apk` y ábrelo. Si Android lo pide, permite **Instalar apps desconocidas**.
+3. La primera vez, Optimo te explica cada permiso antes de pedirlo.
+
+<details>
+<summary><b>⚡ Activar Shizuku para las funciones avanzadas (opcional)</b></summary>
+
+<br>
+
+[Shizuku](https://shizuku.rikka.app) es una app gratuita que le da a Optimo los mismos permisos que ADB, sin root y sin computadora (Android 11 o superior). Con ella, Optimo puede borrar la caché de todas las apps, optimizar las apps con ART, cambiar las animaciones y cerrar apps en segundo plano.
+
+1. Instala Shizuku desde Google Play.
+2. Activa **Opciones de desarrollador → Depuración inalámbrica**.
+3. Abre Shizuku → **Iniciar mediante depuración inalámbrica** y sigue el emparejamiento.
+4. En Optimo, toca **Dar permiso a Optimo**.
+
+Shizuku hay que volver a iniciarlo después de cada reinicio del teléfono.
+
+Optimo solo le pide a Shizuku comandos de una **lista cerrada** que está en el código ([`ShizukuHandler.kt`](android/app/src/main/kotlin/com/opticxit/optimo/ShizukuHandler.kt)):
+
+| Comando | Para qué |
 |---|---|
-| Sin `MANAGE_EXTERNAL_STORAGE` | Solo `READ_MEDIA_*` (Android 13+) o `READ_EXTERNAL_STORAGE` (≤ 12). En Android 11+ los documentos de otras apps se marcan como "vista parcial". |
-| Sin `QUERY_ALL_PACKAGES` | `<queries>` con `MAIN/LAUNCHER`: solo apps con ícono. |
-| Comportamiento engañoso | Sin "boost" ni alertas de urgencia. Cerrar apps en segundo plano es opcional (Shizuku), muestra la RAM medida y advierte que no hace el teléfono más rápido. Una prueba revisa que no aparezcan textos engañosos. |
-| Permisos explicados | Pantallas que explican el permiso de medios y el acceso de uso antes de pedirlos. |
-| Borrado | Siempre con el diálogo del sistema (Android 11+) o con confirmación propia (Android 7-10). |
-| Ajustes del sistema | No toca archivos del sistema (Android no lo permite sin root). Solo escribe las escalas de animación y únicamente si el usuario concede el permiso por ADB. |
-| Desinstalar | `REQUEST_DELETE_PACKAGES`: abre el diálogo del sistema por cada app elegida. Nunca desinstala por su cuenta. |
-| Caché de otras apps | Android no lo permite a apps normales. Con Shizuku (opcional, el usuario lo instala y autoriza) se usa el comando oficial `pm trim-caches`. |
-| Privacidad | Sin permiso de INTERNET, sin anuncios y sin analítica. |
+| `pm trim-caches 999G` | Borrar la caché de todas las apps |
+| `cmd package bg-dexopt-job` | Compilar las apps con ART (lo que Android hace de noche) |
+| `settings put global *_animation_scale` | Animaciones a 0,5x o 1x |
+| `am kill-all` | Cerrar apps en segundo plano |
+| `pm grant … WRITE_SECURE_SETTINGS` | Activar el modo avanzado sin PC |
 
-## Arquitectura
+</details>
 
-```mermaid
-flowchart TB
-  subgraph presentation["presentation (Flutter + Riverpod + fl_chart)"]
-    UI["Panel · Limpiar · Apps · Historial · Ajustes"]
-    P["providers.dart"]
-  end
-  subgraph domain["domain (Dart puro)"]
-    L["logica/dhash.dart · duplicados.dart (BK-tree)<br/>analizador.dart · meses.dart"]
-    S["servicios.dart (contratos)"]
-  end
-  subgraph data["data"]
-    C["canales.dart (MethodChannel)"]
-    I["analisis_isolate.dart<br/>Isolate + BackgroundIsolateBinaryMessenger"]
-    H["almacen_local.dart (Hive)"]
-    PH["permisos.dart (permission_handler)"]
-  end
-  subgraph android["Android (Kotlin)"]
-    K1["DispositivoHandler<br/>StatFs · BatteryManager · ActivityManager"]
-    K2["MediosHandler (cola en segundo plano)<br/>MediaStore · miniaturas · SHA-256"]
-    K3["AppsHandler<br/>UsageStats · StorageStats"]
-    K4["MainActivity<br/>createDeleteRequest · Ajustes"]
-    K5["RevisionHandler<br/>Settings.Global · PowerManager"]
-  end
-  UI --> P --> S
-  P --> L
-  C -.implementa.-> S
-  I --> L
-  I --> K2
-  C --> K1 & K2 & K3 & K4 & K5
-  H -.implementa.-> S
+<details>
+<summary><b>💻 Modo avanzado con ADB, desde una computadora (opcional)</b></summary>
+
+<br>
+
+```bash
+adb shell pm grant com.opticxit.optimo android.permission.WRITE_SECURE_SETTINGS
 ```
 
-## Compilar
+Con este permiso, Optimo cambia la velocidad de las animaciones con un toque. Para quitarlo:
+
+```bash
+adb shell pm revoke com.opticxit.optimo android.permission.WRITE_SECURE_SETTINGS
+```
+
+</details>
+
+## Privacidad, en una línea
+
+**Optimo no tiene permiso de internet:** nada de lo que analiza sale de tu teléfono. No usa cuentas, anuncios ni analítica. Detalles en la [política de privacidad](https://opticxit.github.io/Optimo/privacy.html).
+
+<details>
+<summary><b>Permisos que usa y por qué</b></summary>
+
+<br>
+
+| Permiso | Para qué | ¿Obligatorio? |
+|---|---|:---:|
+| `READ_MEDIA_IMAGES` / `VIDEO` / `AUDIO` | Encontrar archivos grandes, duplicados, capturas y videos antiguos | Para Limpiar |
+| `PACKAGE_USAGE_STATS` | Tiempo de pantalla y tamaño de cada app (lo activas tú en Ajustes) | No |
+| `REQUEST_DELETE_PACKAGES` | Abrir el diálogo del sistema para desinstalar | No |
+| `WRITE_SECURE_SETTINGS` | Cambiar las animaciones (solo si lo concedes por ADB o Shizuku) | No |
+| `READ_` / `WRITE_EXTERNAL_STORAGE` | Lo mismo que los de medios, en Android 12 o anterior | Según versión |
+
+**No usa** `MANAGE_EXTERNAL_STORAGE` ni `QUERY_ALL_PACKAGES`.
+
+</details>
+
+## Preguntas frecuentes
+
+<details>
+<summary><b>¿Por qué Optimo no "acelera" el teléfono?</b></summary>
+
+<br>
+
+Porque ninguna app puede hacerlo sin root. Lo que sí ayuda, y Optimo lo hace o te lleva a hacerlo, es tener espacio libre, evitar el calentamiento, animaciones más cortas, apps compiladas con ART y quitar lo que no usas. Optimo mide cada uno de esos cambios.
+
+</details>
+
+<details>
+<summary><b>¿Y lo de cerrar apps en segundo plano?</b></summary>
+
+<br>
+
+Está disponible con Shizuku porque a veces una app se queda trabada. Optimo te muestra la RAM medida antes y después y te aclara que Android vuelve a abrir esas apps cuando las necesita. En el mantenimiento completo viene desmarcado.
+
+</details>
+
+<details>
+<summary><b>¿Por qué no aparecen mis documentos de otras apps?</b></summary>
+
+<br>
+
+Desde Android 11, verlos exige pedir acceso a todos los archivos. Optimo no lo pide para proteger tu privacidad, y por eso marca esa categoría como "vista parcial".
+
+</details>
+
+<details>
+<summary><b>¿Cómo se actualiza?</b></summary>
+
+<br>
+
+Instalada desde Google Play, se actualiza dentro de la app (lo hace Play Store, Optimo sigue sin internet). En las versiones de GitHub, **Ajustes → Buscar actualizaciones** abre la página de versiones. Después de cada actualización verás una pantalla con las novedades.
+
+</details>
+
+## Cómo está hecho
+
+```mermaid
+flowchart LR
+  subgraph UI["Flutter · Material 3 · Riverpod"]
+    P[Panel] & M[Mantenimiento] & R[Revisión] & L[Limpiar] & A[Apps] & H[Historial]
+  end
+  subgraph D["Dominio (Dart puro, probado)"]
+    DH["dHash + árbol BK"] & RV["reglas de la revisión"] & PL["plan e informe"] & NV["novedades"]
+  end
+  subgraph N["Android (Kotlin)"]
+    MS["MediaStore<br/>miniaturas · SHA-256"] & US["UsageStats<br/>StorageStats (en paralelo)"] & SY["Batería · RAM<br/>hardware · ajustes"] & SZ["Shizuku<br/>lista cerrada"]
+  end
+  ISO(["Isolate de análisis"])
+  UI --> D
+  L --> ISO --> MS
+  UI -- MethodChannel --> N
+```
+
+- **Arquitectura por capas:** `presentation` (pantallas y providers), `domain` (lógica pura y contratos) y `data` (canales nativos, Hive, isolate).
+- **Análisis rápido:** las lecturas independientes corren en paralelo, el escaneo de apps se hace una sola vez y en varios hilos, y los íconos se guardan en memoria.
+- **Honestidad comprobada:** hay una prueba que falla si aparece "boost", "virus", "enfriar" o "urgente" en la interfaz.
+
+### Compilar
 
 Requisitos: Flutter **3.50.1** (stable) y JDK 17.
 
 ```bash
 flutter pub get
-flutter analyze
 flutter test
-flutter build appbundle --release
+flutter build apk --release
 ```
 
-`compileSdk` es 37 porque lo exige `permission_handler`; `targetSdk` es 36 y `minSdk` es 24.
-Las capturas de la tienda se regeneran con `tools/capturas.sh`.
+`compileSdk` 37 (lo exige `permission_handler`), `targetSdk` 36 y `minSdk` 24.
 
-## Publicación (CI/CD)
+### Integración continua
 
-- **CI:** `flutter analyze`, `flutter test` y compilación del AAB en cada push.
-- **Release:** en cada tag `v*` compila el APK y el AAB firmados (secretos `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) y los publica como Release.
-- **APK de prueba** (`.github/workflows/prueba.yml`): se lanza a mano en *Actions → APK de prueba → Run workflow* y publica un APK en *Releases* como *pre-release* para instalarlo en el teléfono. Usa la clave de subida si los secretos existen; si no, la de depuración.
+| Workflow | Cuándo | Qué hace |
+|---|---|---|
+| **CI** | Cada push | `flutter analyze`, `flutter test`, compila el AAB y lista los permisos del APK final |
+| **Release** | Cada tag `v*` | Publica el APK y el AAB. Con los secretos del keystore, firmados para Google Play |
+| **APK de prueba** | A mano | Publica un *pre-release* para instalar en el teléfono |
+
+<details>
+<summary><b>Estructura del proyecto</b></summary>
+
+```
+lib/
+  core/            tema "Menta y grafito" y formatos en español
+  domain/          entidades, contratos y lógica (dHash, duplicados, revisión, mantenimiento, novedades)
+  data/            canales nativos, Shizuku, actualizaciones, Hive e isolate de análisis
+  presentation/    pantallas y providers
+android/…/kotlin/  MediaStore, uso de apps, sistema, Shizuku y borrado
+assets/            novedades.json e íconos
+store/             textos, capturas y gráficos para Google Play
+docs/              política de privacidad (GitHub Pages)
+tools/             demo para capturas y generador de la portada
+test/              59 pruebas unitarias y de widgets
+```
+
+</details>
 
 ---
-© 2026 Miguel Ángel Martínez
+
+<p align="center">
+  Hecho en Colombia 🇨🇴 por <a href="https://github.com/OpTicXit">Miguel Ángel Martínez</a> · © 2026
+  <br><sub>¿Te sirvió? Dale una ⭐ al repo.</sub>
+</p>
