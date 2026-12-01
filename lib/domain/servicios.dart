@@ -41,6 +41,17 @@ abstract class ServicioApps {
   Future<void> abrirInfoApp(String paquete);
 }
 
+/// Pantallas de Ajustes del sistema que Optimo puede abrir.
+enum AjusteSistema { desarrollador, accesibilidad, ahorroBateria, almacenamiento, actualizacion, infoDispositivo, fondo }
+
+abstract class ServicioRevision {
+  Future<EstadoSistema> estado();
+
+  /// Modo avanzado: cambia la escala de las 3 animaciones. false si falta el permiso de ADB.
+  Future<bool> fijarAnimaciones(double escala);
+  Future<void> abrirAjuste(AjusteSistema ajuste);
+}
+
 enum EstadoPermiso { concedido, parcial, denegado, bloqueado }
 
 abstract class ServicioPermisos {

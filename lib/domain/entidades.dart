@@ -150,6 +150,7 @@ class UsoApp {
     this.bytesCache,
     this.ultimoUso,
     this.icono,
+    this.sistema = false,
   });
   final String paquete;
   final String nombre;
@@ -157,6 +158,7 @@ class UsoApp {
   final int? bytesApp, bytesDatos, bytesCache;
   final DateTime? ultimoUso;
   final List<int>? icono; // PNG
+  final bool sistema;
 
   int? get bytesTotal =>
       bytesApp == null ? null : bytesApp! + (bytesDatos ?? 0) + (bytesCache ?? 0);
@@ -186,4 +188,36 @@ class RegistroLimpieza {
         cantidad: (j['cantidad'] as num).toInt(),
         origen: OrigenLimpieza.values.asNameMap()[j['origen']] ?? OrigenLimpieza.archivosGrandes,
       );
+}
+
+/// Estado del sistema para la "Revisión del teléfono".
+class EstadoSistema {
+  const EstadoSistema({
+    required this.animaciones,
+    required this.ahorroBateria,
+    required this.termico,
+    required this.fondoAnimado,
+    required this.parcheSeguridad,
+    required this.encendido,
+    required this.desarrollador,
+    required this.puedeEscribir,
+  });
+
+  /// Escalas de animación [animator, transiciones, ventanas]. 1.0 = normal.
+  final List<double> animaciones;
+  final bool ahorroBateria;
+
+  /// PowerManager.THERMAL_STATUS_* (0 = normal ... 6 = apagado), -1 si Android no lo informa.
+  final int termico;
+  final bool fondoAnimado;
+
+  /// "AAAA-MM-DD" o null.
+  final DateTime? parcheSeguridad;
+  final Duration encendido;
+  final bool desarrollador;
+
+  /// true si el usuario concedió WRITE_SECURE_SETTINGS por ADB (modo avanzado).
+  final bool puedeEscribir;
+
+  double get escalaAnimacion => animaciones.isEmpty ? 1 : animaciones.reduce((a, b) => a > b ? a : b);
 }
