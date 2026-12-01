@@ -1,0 +1,39 @@
+Optimo te ayuda a liberar espacio y a entender qué pasa en tu teléfono, con datos reales y sin promesas falsas.
+
+Nada de "acelerar la RAM", "enfriar la CPU" ni alertas de virus. Optimo te muestra qué ocupa espacio y tú decides qué borrar. Android siempre te pide confirmar antes de eliminar un archivo.
+
+PANEL
+• Almacenamiento usado y libre, con un gráfico claro.
+• Batería: nivel, temperatura, salud, si está cargando y, si tu teléfono lo informa, los ciclos de carga.
+• Memoria RAM (solo informativa: Android la administra por su cuenta).
+• Información del dispositivo: modelo, versión de Android, procesador y pantalla.
+
+ALMACENAMIENTO POR CATEGORÍAS
+• Cuánto ocupan tus fotos, videos, audio, documentos y descargas.
+
+ARCHIVOS GRANDES
+• Lista de los archivos de más de 10 MB, 100 MB o 1 GB (tú eliges), del más pesado al más liviano.
+• Vista previa antes de borrar y borrado con el diálogo del sistema.
+
+FOTOS DUPLICADAS Y PARECIDAS
+• Encuentra copias idénticas comparando el contenido de cada archivo.
+• Detecta fotos casi iguales, como ráfagas o la misma foto reenviada, con un hash perceptual.
+• Te sugiere cuál conservar (la original o la de mejor resolución).
+• El análisis corre en segundo plano y muestra el progreso.
+
+CAPTURAS DE PANTALLA Y VIDEOS ANTIGUOS
+• Sugerencias de limpieza agrupadas por mes, para revisar con calma.
+
+USO DE APPS
+• Tiempo de pantalla de hoy o de los últimos 7 días y el tamaño de cada app.
+• Abre la página de información de cualquier app en Ajustes para borrar su caché o desinstalarla tú mismo. Optimo nunca desinstala ni cierra apps.
+
+HISTORIAL
+• Cuánto espacio has liberado en total y en cada limpieza.
+
+PRIVADO DE VERDAD
+• Optimo no tiene permiso de internet: nada sale de tu teléfono.
+• Sin cuentas, sin anuncios y sin analítica.
+• Solo pide los permisos necesarios y explica cada uno antes de pedirlo.
+
+Nota: desde Android 11, una app solo puede ver los documentos de otras apps si pide acceso a todos los archivos. Optimo no lo pide para proteger tu privacidad, así que el análisis de documentos es parcial en esas versiones.

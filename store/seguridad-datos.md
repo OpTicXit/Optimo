@@ -1,0 +1,35 @@
+# Formularios de Play Console para Optimo
+
+## Seguridad de los datos
+Optimo analiza fotos, videos y estadísticas de uso **solo en el teléfono**. No declara el permiso de INTERNET,
+así que no puede enviar nada. Para Google, procesar datos en el dispositivo sin transmitirlos **no** es "recopilar".
+
+| Pregunta | Respuesta |
+|----------|-----------|
+| ¿Tu app recopila o comparte alguno de los tipos de datos del usuario requeridos? | **No** |
+| ¿Los datos están encriptados en tránsito? | No aplica (no se transmite nada) |
+| ¿Los usuarios pueden pedir que se borren sus datos? | No aplica. El historial se borra en la app (Historial → ícono de papelera) o al desinstalar. |
+
+Resultado en la ficha: «No se recopilan datos» y «No se comparten datos con terceros».
+
+## Declaración de permisos de fotos y videos (Política de permisos de fotos y videos)
+Play Console → Contenido de la app → **Permisos de fotos y videos**. Optimo usa `READ_MEDIA_IMAGES` y `READ_MEDIA_VIDEO`.
+
+- **Uso principal:** «Limpieza y administración de almacenamiento»: buscar fotos y videos duplicados, parecidos,
+  capturas de pantalla, videos antiguos y archivos grandes para que el usuario libere espacio.
+- **Por qué el selector de fotos del sistema no es suficiente:** para encontrar duplicados y archivos grandes hay que
+  analizar toda la galería; elegir fotos una por una no permite encontrar copias.
+- Texto sugerido (en inglés, como lo pide el formulario):
+  > Optimo is a storage cleaner. Its core feature scans the whole photo and video library on the device to find exact
+  > duplicates, near-duplicate photos, screenshots, old videos and large files, so the user can review and delete them
+  > with the system delete dialog. This requires broad read access; the photo picker cannot find duplicates. All
+  > processing happens on the device and the app has no internet permission.
+- Si te piden un video: graba la pantalla mostrando "Fotos duplicadas y parecidas" → "Analizar fotos" → resultado → borrar.
+
+## Otros permisos
+- `READ_MEDIA_AUDIO`: tamaño y archivos grandes de audio (categoría Audio).
+- `PACKAGE_USAGE_STATS`: el usuario lo activa en Ajustes; la app lo explica antes en la pestaña Apps. No requiere formulario.
+- **No** usa `MANAGE_EXTERNAL_STORAGE` ni `QUERY_ALL_PACKAGES` (la lista de apps sale de las que tienen ícono en el lanzador).
+- **ID de publicidad:** No. **Anuncios:** No. **Acceso a la app:** sin restricciones (no hay inicio de sesión).
+- **Público objetivo:** 18 años o más.
+- **Política de privacidad:** `https://opticxit.github.io/Optimo/privacy.html`
