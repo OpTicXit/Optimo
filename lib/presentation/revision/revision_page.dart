@@ -9,6 +9,8 @@ import '../../domain/logica/revision.dart';
 import '../../domain/servicios.dart';
 import '../comun/tarjeta.dart';
 import '../providers.dart';
+import '../apps/apps_sin_uso_page.dart';
+import '../apps/cache_page.dart';
 import 'modo_avanzado_page.dart';
 
 Color colorPuntuacion(int p) => p >= 85 ? Paleta.menta : (p >= 60 ? Paleta.ambar : Paleta.coral);
@@ -184,6 +186,16 @@ class _TarjetaHallazgo extends ConsumerWidget {
           onPressed: () => servicio.abrirAjuste(AjusteSistema.actualizacion),
           child: const Text('Buscar actualización'),
         ),
+      AccionRevision.verApps => FilledButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AppsSinUsoPage())),
+          icon: const Icon(Icons.checklist),
+          label: Text('Seleccionar y desinstalar (${h.apps.length})'),
+        ),
+      AccionRevision.verCaches => FilledButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CachePage())),
+          icon: const Icon(Icons.cleaning_services),
+          label: const Text('Borrar caché'),
+        ),
       AccionRevision.accesoUso => FilledButton.tonal(
           onPressed: () => ref.read(servicioAppsProvider).abrirAjustesAccesoUso(),
           child: const Text('Activar acceso de uso'),
@@ -205,7 +217,7 @@ class _TarjetaHallazgo extends ConsumerWidget {
           Text(h.detalle, style: t.textTheme.bodyMedium),
           if (h.apps.isNotEmpty) ...[
             const SizedBox(height: 8),
-            for (final a in h.apps.take(6))
+            for (final a in h.apps.take(3))
               ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
@@ -219,7 +231,7 @@ class _TarjetaHallazgo extends ConsumerWidget {
                 trailing: const Icon(Icons.open_in_new, size: 18),
                 onTap: () => ref.read(servicioAppsProvider).abrirInfoApp(a.paquete),
               ),
-            if (h.apps.length > 6) Text('y ${h.apps.length - 6} más', style: t.textTheme.bodySmall),
+            if (h.apps.length > 3) Text('y ${h.apps.length - 3} más', style: t.textTheme.bodySmall),
           ],
           if (boton != null) ...[const SizedBox(height: 12), boton],
         ]),

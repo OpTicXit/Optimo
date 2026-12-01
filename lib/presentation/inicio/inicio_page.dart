@@ -5,13 +5,49 @@ import '../apps/apps_page.dart';
 import '../historial/historial_page.dart';
 import '../limpiar/limpiar_page.dart';
 import '../panel/panel_page.dart';
+import '../../domain/logica/novedades.dart';
+import '../novedades/novedades_page.dart';
 import '../providers.dart';
 
-class InicioPage extends ConsumerWidget {
+class InicioPage extends ConsumerStatefulWidget {
   const InicioPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<InicioPage> createState() => _InicioPageState();
+}
+
+class _InicioPageState extends ConsumerState<InicioPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _revisarNovedades());
+  }
+
+  /// Después de una actualización muestra la versión nueva y sus novedades.
+  Future<void> _revisarNovedades() async {
+    try {
+      final (v, b) = await ref.read(versionProvider.future);
+      final actual = '$v+$b';
+      final ajustes = ref.read(ajustesProvider);
+      final nuevas = novedadesParaMostrar(
+        await ref.read(novedadesProvider.future),
+        ultimaVista: ajustes.ultimaVersionVista,
+        actual: actual,
+      );
+      await ref.read(ajustesProvider.notifier).cambiar((a) => a.copyWith(ultimaVersionVista: actual));
+      if (nuevas.isNotEmpty && mounted) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => NovedadesPage(solo: nuevas)),
+        );
+      }
+    } catch (_) {
+      // sin versión o sin novedades: no se muestra nada
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final i = ref.watch(pestanaProvider);
     return Scaffold(
       body: AnimatedSwitcher(

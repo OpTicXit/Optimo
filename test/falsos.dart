@@ -105,12 +105,38 @@ class AppsFalso implements ServicioApps {
   Future<void> abrirAjustesAccesoUso() async => ajustesAbiertos++;
   @override
   Future<void> abrirInfoApp(String paquete) async => infoAbierta.add(paquete);
+  final desinstaladas = <String>[];
+
+  /// Paquetes en los que el usuario toca "Cancelar" en el diálogo del sistema.
+  final cancelar = <String>{};
   @override
-  Future<List<UsoApp>> uso(DateTime desde) async => const [
-        UsoApp(paquete: 'com.ejemplo.chat', nombre: 'Chat', tiempoPrimerPlanoMs: 95 * 60000, bytesApp: 200 * mb),
-        UsoApp(paquete: 'com.ejemplo.video', nombre: 'Videos', tiempoPrimerPlanoMs: 140 * 60000, bytesApp: 900 * mb),
-        UsoApp(paquete: 'com.ejemplo.mapas', nombre: 'Mapas', tiempoPrimerPlanoMs: 10 * 60000),
+  Future<bool> desinstalar(String paquete) async {
+    if (cancelar.contains(paquete)) return false;
+    desinstaladas.add(paquete);
+    return true;
+  }
+  @override
+  Future<List<UsoApp>> uso(DateTime desde) async => [
+        for (final a in const [
+          UsoApp(paquete: 'com.ejemplo.chat', nombre: 'Chat', tiempoPrimerPlanoMs: 95 * 60000, bytesApp: 200 * mb,
+              bytesCache: cache),
+          UsoApp(paquete: 'com.ejemplo.video', nombre: 'Videos', tiempoPrimerPlanoMs: 140 * 60000, bytesApp: 900 * mb),
+          UsoApp(paquete: 'com.ejemplo.mapas', nombre: 'Mapas', tiempoPrimerPlanoMs: 10 * 60000),
+          UsoApp(paquete: 'com.ejemplo.juego', nombre: 'Juego', tiempoPrimerPlanoMs: 0, bytesApp: 2 * 1024 * mb),
+          UsoApp(paquete: 'com.ejemplo.banco', nombre: 'Banco', tiempoPrimerPlanoMs: 0, bytesApp: 300 * mb),
+        ])
+          if (!desinstaladas.contains(a.paquete))
+            UsoApp(
+              paquete: a.paquete,
+              nombre: a.nombre,
+              tiempoPrimerPlanoMs: a.tiempoPrimerPlanoMs,
+              bytesApp: a.bytesApp,
+              bytesCache: a.paquete == 'com.ejemplo.chat' ? cacheActual : null,
+            ),
       ];
+
+  static const cache = 600 * mb;
+  int cacheActual = cache;
 }
 
 class PermisosFalso implements ServicioPermisos {
@@ -185,4 +211,46 @@ class RevisionFalsa implements ServicioRevision {
 
   @override
   Future<void> abrirAjuste(AjusteSistema ajuste) async => abiertos.add(ajuste);
+}
+
+class CacheFalsa implements ServicioCache {
+  CacheFalsa(this.apps, {this.estadoInicial = const EstadoShizuku(instalado: true, activo: true, permitido: true)});
+  final AppsFalso apps;
+  EstadoShizuku estadoInicial;
+  var abierto = false;
+  @override
+  Future<EstadoShizuku> estado() async => estadoInicial;
+  @override
+  Future<bool> pedirPermiso() async {
+    estadoInicial = const EstadoShizuku(instalado: true, activo: true, permitido: true);
+    return true;
+  }
+
+  @override
+  Future<bool> borrarTodo() async {
+    apps.cacheActual = 0;
+    return true;
+  }
+
+  @override
+  Future<void> abrirShizuku({required bool instalado}) async => abierto = true;
+}
+
+class ActualizacionesFalsas implements ServicioActualizaciones {
+  ActualizacionesFalsas({this.version = ('1.1.0', '2'), this.desdePlay = false, this.disponible = false});
+  (String, String) version;
+  bool desdePlay, disponible;
+  var paginaAbierta = 0, actualizada = 0;
+  @override
+  Future<(String, String)> versionActual() async => version;
+  @override
+  Future<EstadoActualizacion> buscar() async => EstadoActualizacion(disponible: disponible, desdePlay: desdePlay);
+  @override
+  Future<bool> actualizar() async {
+    actualizada++;
+    return true;
+  }
+
+  @override
+  Future<void> abrirPaginaVersiones() async => paginaAbierta++;
 }

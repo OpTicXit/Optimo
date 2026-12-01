@@ -5,14 +5,18 @@ import 'package:optimo/app.dart';
 import 'package:optimo/data/almacen_local.dart';
 import 'package:optimo/domain/ajustes.dart';
 import 'package:optimo/domain/entidades.dart';
+import 'package:optimo/domain/logica/novedades.dart';
 import 'package:optimo/domain/servicios.dart';
+import 'package:optimo/presentation/apps/cache_page.dart';
 import 'package:optimo/presentation/providers.dart';
 
 import 'falsos.dart';
 
 class Montaje {
-  Montaje(this.medios, this.apps, this.permisos, this.historial, this.revision);
+  Montaje(this.medios, this.apps, this.permisos, this.historial, this.revision, this.cache, this.actualizaciones);
   final RevisionFalsa revision;
+  final CacheFalsa cache;
+  final ActualizacionesFalsas actualizaciones;
   final MediosFalso medios;
   final AppsFalso apps;
   final PermisosFalso permisos;
@@ -27,12 +31,18 @@ Future<Montaje> montar(
   Ajustes ajustes = const Ajustes(introVista: true),
   int sdk = 35,
   RevisionFalsa? revision,
+  EstadoShizuku? shizuku,
+  ActualizacionesFalsas? actualizaciones,
+  List<Novedad> novedades = const [],
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.6;
   addTearDown(tester.view.reset);
-  final m = Montaje(medios ?? MediosFalso(), apps ?? AppsFalso(), permisos ?? PermisosFalso(), HistorialEnMemoria(),
-      revision ?? RevisionFalsa());
+  final appsF = apps ?? AppsFalso();
+  final m = Montaje(medios ?? MediosFalso(), appsF, permisos ?? PermisosFalso(), HistorialEnMemoria(),
+      revision ?? RevisionFalsa(), CacheFalsa(appsF, estadoInicial: shizuku ?? const EstadoShizuku(instalado: false, activo: false, permitido: false)),
+      actualizaciones ?? ActualizacionesFalsas());
+  final repoAjustes = AjustesEnMemoria(ajustes);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       servicioDispositivoProvider.overrideWithValue(DispositivoFalso(sdk: sdk)),
@@ -41,13 +51,28 @@ Future<Montaje> montar(
       servicioPermisosProvider.overrideWithValue(m.permisos),
       ejecutorAnalisisProvider.overrideWithValue(EjecutorFalso(FuenteFalsa())),
       servicioRevisionProvider.overrideWithValue(m.revision),
+      servicioCacheProvider.overrideWithValue(m.cache),
+      servicioActualizacionesProvider.overrideWithValue(m.actualizaciones),
+      novedadesProvider.overrideWith((ref) async => novedades),
       repoHistorialProvider.overrideWithValue(m.historial),
-      repoAjustesProvider.overrideWithValue(AjustesEnMemoria(ajustes)),
+      repoAjustesProvider.overrideWithValue(repoAjustes),
     ],
     child: const OptimoApp(),
   ));
   await tester.pumpAndSettle();
+  ultimoRepoAjustes = repoAjustes;
   return m;
+}
+
+late AjustesEnMemoria ultimoRepoAjustes;
+
+/// Desplaza la lista visible hasta `f`, lo centra y lo toca.
+Future<void> verYTocar(WidgetTester tester, Finder f) async {
+  await tester.dragUntilVisible(f, find.byType(Scrollable).last, const Offset(0, -250));
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.tap(f);
+  await tester.pumpAndSettle();
 }
 
 Future<void> irA(WidgetTester tester, String pestana) async {
@@ -261,5 +286,111 @@ void main() {
     await tester.dragUntilVisible(
         find.textContaining('pm grant com.opticxit.optimo'), find.byType(Scrollable).last, const Offset(0, -300));
     expect(find.textContaining('WRITE_SECURE_SETTINGS'), findsWidgets);
+  });
+
+  testWidgets('apps sin usar: seleccionar varias y desinstalar con el diálogo del sistema', (tester) async {
+    final apps = AppsFalso(acceso: true)..cancelar.add('com.ejemplo.banco');
+    final m = await montar(tester, apps: apps);
+    await tester.tap(find.text('Revisión del teléfono'));
+    await tester.pumpAndSettle();
+    await verYTocar(tester, find.textContaining('Seleccionar y desinstalar'));
+    await tester.tap(find.text('Seleccionar todas (2)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Desinstalar 2 · 2,3 GB'), findsOneWidget);
+    await tester.tap(find.text('Desinstalar 2 · 2,3 GB'));
+    await tester.pumpAndSettle();
+    expect(m.apps.desinstaladas, ['com.ejemplo.juego']); // el banco se canceló en el diálogo
+    expect(m.historial.todos().single.origen, OrigenLimpieza.apps);
+    expect(m.historial.todos().single.bytes, 2 * gb);
+    expect(find.textContaining('Desinstalaste 1 app'), findsOneWidget);
+  });
+
+  testWidgets('caché: con Shizuku borra la de todas y mide lo liberado', (tester) async {
+    final m = await montar(
+      tester,
+      apps: AppsFalso(acceso: true),
+      shizuku: const EstadoShizuku(instalado: true, activo: true, permitido: true),
+    );
+    await tester.tap(find.text('Revisión del teléfono'));
+    await tester.pumpAndSettle();
+    await verYTocar(tester, find.text('Borrar caché'));
+    expect(find.text('600 MB'), findsOneWidget);
+    await tester.tap(find.text('Borrar la caché de todas las apps'));
+    await tester.pumpAndSettle();
+    expect(m.historial.todos().single.origen, OrigenLimpieza.cache);
+    expect(m.historial.todos().single.bytes, 600 * mb);
+    expect(find.text('Liberaste 600 MB de caché.'), findsOneWidget);
+  });
+
+  testWidgets('caché sin Shizuku: explica cómo instalarlo y guía app por app', (tester) async {
+    final m = await montar(tester, apps: AppsFalso(acceso: true));
+    Navigator.of(tester.element(find.byType(Scaffold).first))
+        .push(MaterialPageRoute<void>(builder: (_) => const CachePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Instalar Shizuku'));
+    expect(m.cache.abierto, isTrue);
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Chat'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.textContaining('Borrar a mano'), find.byType(Scrollable).last, const Offset(0, -200));
+    await tester.tap(find.textContaining('Borrar a mano'));
+    await tester.pump();
+    expect(m.apps.infoAbierta, ['com.ejemplo.chat']);
+    expect(find.textContaining('1 de 1: Chat'), findsOneWidget);
+    // el usuario va a Ajustes y vuelve
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('No cambió el tamaño de la caché.'), findsOneWidget);
+  });
+
+  testWidgets('después de actualizar muestra la versión y sus novedades', (tester) async {
+    await montar(
+      tester,
+      ajustes: const Ajustes(introVista: true, ultimaVersionVista: '1.0.0+1'),
+      novedades: const [
+        Novedad(version: '1.1.0', fecha: '2026-12-02', cambios: ['Desinstalar apps en lote']),
+        Novedad(version: '1.0.0', fecha: '2026-12-01', cambios: ['Primera versión']),
+      ],
+    );
+    expect(find.text('Optimo 1.1.0'), findsOneWidget);
+    expect(find.text('Desinstalar apps en lote'), findsOneWidget);
+    expect(find.text('Primera versión'), findsNothing);
+    await tester.tap(find.text('Entendido'));
+    await tester.pumpAndSettle();
+    expect(find.text('Almacenamiento'), findsOneWidget);
+    expect(ultimoRepoAjustes.leer().ultimaVersionVista, '1.1.0+2');
+  });
+
+  testWidgets('en la primera instalación no muestra novedades', (tester) async {
+    await montar(tester, novedades: const [
+      Novedad(version: '1.1.0', fecha: '', cambios: ['x']),
+    ]);
+    expect(find.text('Optimo 1.1.0'), findsNothing);
+    expect(ultimoRepoAjustes.leer().ultimaVersionVista, '1.1.0+2');
+  });
+
+  testWidgets('buscar actualizaciones en una versión de prueba abre la página de versiones', (tester) async {
+    final m = await montar(tester);
+    await tester.tap(find.byTooltip('Ajustes'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.text('Buscar actualizaciones'), find.byType(Scrollable).last, const Offset(0, -300));
+    expect(find.text('Versión 1.1.0 (compilación 2)'), findsOneWidget);
+    await tester.tap(find.text('Buscar actualizaciones'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir versiones'));
+    await tester.pumpAndSettle();
+    expect(m.actualizaciones.paginaAbierta, 1);
+  });
+
+  testWidgets('con Google Play y una versión nueva aparece el aviso en el panel', (tester) async {
+    final m = await montar(tester, actualizaciones: ActualizacionesFalsas(desdePlay: true, disponible: true));
+    expect(find.text('Hay una versión nueva de Optimo'), findsOneWidget);
+    await tester.tap(find.text('Hay una versión nueva de Optimo'));
+    await tester.pumpAndSettle();
+    expect(m.actualizaciones.actualizada, 1);
   });
 }

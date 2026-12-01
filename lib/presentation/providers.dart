@@ -7,6 +7,7 @@ import '../domain/entidades.dart';
 import '../domain/logica/analizador.dart';
 import '../domain/logica/duplicados.dart';
 import '../domain/logica/meses.dart';
+import '../domain/logica/novedades.dart';
 import '../domain/logica/revision.dart';
 import '../domain/servicios.dart';
 
@@ -16,6 +17,8 @@ final servicioMediosProvider = Provider<ServicioMedios>((_) => throw Unimplement
 final servicioAppsProvider = Provider<ServicioApps>((_) => throw UnimplementedError());
 final servicioPermisosProvider = Provider<ServicioPermisos>((_) => throw UnimplementedError());
 final servicioRevisionProvider = Provider<ServicioRevision>((_) => throw UnimplementedError());
+final servicioCacheProvider = Provider<ServicioCache>((_) => throw UnimplementedError());
+final servicioActualizacionesProvider = Provider<ServicioActualizaciones>((_) => throw UnimplementedError());
 final ejecutorAnalisisProvider = Provider<EjecutorAnalisis>((_) => throw UnimplementedError());
 final repoHistorialProvider = Provider<RepositorioHistorial>((_) => throw UnimplementedError());
 final repoAjustesProvider = Provider<RepositorioAjustes>((_) => AjustesEnMemoria());
@@ -242,4 +245,21 @@ final revisionProvider = FutureProvider<ResultadoRevision>((ref) async {
     ahora: DateTime.now(),
     paquetePropio: 'com.opticxit.optimo',
   );
+});
+
+// --- caché, actualizaciones y novedades ---
+final shizukuProvider = FutureProvider<EstadoShizuku>((ref) => ref.watch(servicioCacheProvider).estado());
+
+final actualizacionProvider =
+    FutureProvider<EstadoActualizacion>((ref) => ref.watch(servicioActualizacionesProvider).buscar());
+
+final versionProvider = FutureProvider<(String, String)>((ref) => ref.watch(servicioActualizacionesProvider).versionActual());
+
+/// Se sobrescribe en las pruebas; en la app se lee de assets/novedades.json.
+final novedadesProvider = FutureProvider<List<Novedad>>((ref) async => const []);
+
+/// Apps (últimos 30 días) para las pantallas de apps sin usar y caché.
+final apps30DiasProvider = FutureProvider<List<UsoApp>>((ref) async {
+  if (!await ref.watch(accesoUsoProvider.future)) return const [];
+  return ref.watch(servicioAppsProvider).uso(DateTime.now().subtract(const Duration(days: 30)));
 });

@@ -11,6 +11,7 @@ import '../ajustes/ajustes_page.dart';
 import '../comun/tarjeta.dart';
 import '../limpiar/categorias_page.dart';
 import '../providers.dart';
+import '../novedades/novedades_page.dart';
 import '../revision/revision_page.dart';
 
 /// Panel: almacenamiento, batería, RAM (informativa) y datos del equipo.
@@ -70,6 +71,18 @@ class _PanelPageState extends ConsumerState<PanelPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
+            if (ref.watch(actualizacionProvider).value?.disponible ?? false) ...[
+              Card(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                child: ListTile(
+                  leading: const Icon(Icons.system_update),
+                  title: const Text('Hay una versión nueva de Optimo'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => buscarActualizaciones(context, ref),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             const Entrada(indice: 0, child: TarjetaRevision()),
             const SizedBox(height: 12),
             const Entrada(indice: 1, child: _TarjetaAlmacenamiento()),

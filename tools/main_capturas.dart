@@ -125,6 +125,8 @@ class _Apps implements ServicioApps {
   @override
   Future<void> abrirInfoApp(String paquete) async {}
   @override
+  Future<bool> desinstalar(String paquete) async => true;
+  @override
   Future<List<UsoApp>> uso(DateTime desde) async => const [
         UsoApp(paquete: 'a', nombre: 'Mensajes', tiempoPrimerPlanoMs: 96 * 60000, bytesApp: 1 * _gb + 400 * _mb),
         UsoApp(paquete: 'b', nombre: 'Videos', tiempoPrimerPlanoMs: 71 * 60000, bytesApp: 820 * _mb),
@@ -165,6 +167,28 @@ class _Revision implements ServicioRevision {
   Future<void> abrirAjuste(AjusteSistema ajuste) async {}
 }
 
+class _Cache implements ServicioCache {
+  @override
+  Future<EstadoShizuku> estado() async => const EstadoShizuku(instalado: true, activo: true, permitido: true);
+  @override
+  Future<bool> pedirPermiso() async => true;
+  @override
+  Future<bool> borrarTodo() async => true;
+  @override
+  Future<void> abrirShizuku({required bool instalado}) async {}
+}
+
+class _Actualizaciones implements ServicioActualizaciones {
+  @override
+  Future<(String, String)> versionActual() async => ('1.1.0', '2');
+  @override
+  Future<EstadoActualizacion> buscar() async => const EstadoActualizacion(disponible: false, desdePlay: true);
+  @override
+  Future<bool> actualizar() async => true;
+  @override
+  Future<void> abrirPaginaVersiones() async {}
+}
+
 class _Ejecutor implements EjecutorAnalisis {
   @override
   Stream<Object> analizar(List<ArchivoMedio> imagenes, {int umbral = 6}) async* {
@@ -197,6 +221,8 @@ void main() {
     servicioPermisosProvider.overrideWithValue(_Permisos()),
     ejecutorAnalisisProvider.overrideWithValue(_Ejecutor()),
     servicioRevisionProvider.overrideWithValue(_Revision()),
+    servicioCacheProvider.overrideWithValue(_Cache()),
+    servicioActualizacionesProvider.overrideWithValue(_Actualizaciones()),
     repoHistorialProvider.overrideWithValue(historial),
     repoAjustesProvider.overrideWithValue(AjustesEnMemoria(Ajustes(
       introVista: q['intro'] != '1',

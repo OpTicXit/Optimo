@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/ajustes.dart';
+import '../novedades/novedades_page.dart';
 import '../providers.dart';
 import '../revision/modo_avanzado_page.dart';
 
@@ -110,6 +111,21 @@ class AjustesPage extends ConsumerWidget {
             onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const ModoAvanzadoPage())),
           ),
           titulo('Información'),
+          ListTile(
+            leading: const Icon(Icons.system_update_outlined),
+            title: const Text('Buscar actualizaciones'),
+            subtitle: Text(switch (ref.watch(versionProvider).value) {
+              (final v, final b) => 'Versión $v (compilación $b)',
+              _ => '',
+            }),
+            onTap: () => buscarActualizaciones(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.new_releases_outlined),
+            title: const Text('Novedades'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const NovedadesPage())),
+          ),
           ListTile(
             leading: const Icon(Icons.policy_outlined),
             title: const Text('Política de privacidad'),

@@ -15,6 +15,8 @@ const nombresOrigen = {
   OrigenLimpieza.capturas: 'Capturas de pantalla',
   OrigenLimpieza.videosAntiguos: 'Videos antiguos',
   OrigenLimpieza.categorias: 'Categorías',
+  OrigenLimpieza.apps: 'Apps desinstaladas',
+  OrigenLimpieza.cache: 'Caché de apps',
 };
 
 class HistorialPage extends ConsumerWidget {
