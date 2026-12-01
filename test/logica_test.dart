@@ -6,9 +6,12 @@ import 'package:optimo/domain/entidades.dart';
 import 'package:optimo/domain/logica/analizador.dart';
 import 'package:optimo/domain/logica/dhash.dart';
 import 'package:optimo/domain/logica/duplicados.dart';
+import 'package:optimo/domain/logica/mantenimiento.dart';
 import 'package:optimo/domain/logica/meses.dart';
 import 'package:optimo/domain/logica/novedades.dart';
 import 'package:optimo/domain/servicios.dart';
+
+const gb = 1024 * 1024 * 1024, mb = 1024 * 1024;
 
 ArchivoMedio foto(int id, {int tamano = 1000, DateTime? fecha, int ancho = 100, int alto = 100}) => ArchivoMedio(
       id: id,
@@ -204,6 +207,50 @@ void main() {
     });
     test('otra compilación de la misma versión (APK de prueba) muestra la versión actual', () {
       expect(novedadesParaMostrar(todas, ultimaVista: '1.1.0+4', actual: '1.1.0+7').single.version, '1.1.0');
+    });
+  });
+
+  group('plan de mantenimiento', () {
+    const listo = EstadoShizuku(instalado: true, activo: true, permitido: true);
+    const sin = EstadoShizuku(instalado: false, activo: false, permitido: false);
+    Bateria bat(int n, {bool carga = false}) => Bateria(
+        nivel: n, temperaturaC: 30, salud: SaludBateria.buena,
+        estado: carga ? EstadoCarga.cargando : EstadoCarga.descargando, conectado: null);
+    PasoPlan p(List<PasoPlan> l, PasoMantenimiento x) => l.firstWhere((e) => e.paso == x);
+
+    test('con Shizuku recomienda caché, animaciones y optimizar; nunca cerrar apps', () {
+      final l = planMantenimiento(cacheTotal: 600 * mb, escalaAnimacion: 1, puedeEscribirAjustes: false, shizuku: listo, bateria: bat(80));
+      expect(p(l, PasoMantenimiento.borrarCaches).recomendado, isTrue);
+      expect(p(l, PasoMantenimiento.animaciones).recomendado, isTrue);
+      expect(p(l, PasoMantenimiento.optimizarApps).recomendado, isTrue);
+      expect(p(l, PasoMantenimiento.cerrarSegundoPlano).recomendado, isFalse);
+      expect(p(l, PasoMantenimiento.cerrarSegundoPlano).disponible, isTrue);
+    });
+    test('sin Shizuku solo queda animaciones si hay modo ADB', () {
+      final l = planMantenimiento(cacheTotal: gb, escalaAnimacion: 1, puedeEscribirAjustes: true, shizuku: sin, bateria: null);
+      expect(l.where((e) => e.disponible).map((e) => e.paso), [PasoMantenimiento.animaciones]);
+      expect(p(l, PasoMantenimiento.borrarCaches).motivoNoDisponible, contains('Shizuku'));
+    });
+    test('con poca batería no recomienda optimizar, salvo que esté cargando', () {
+      expect(p(planMantenimiento(cacheTotal: 0, escalaAnimacion: .5, puedeEscribirAjustes: false, shizuku: listo, bateria: bat(15)),
+          PasoMantenimiento.optimizarApps).recomendado, isFalse);
+      expect(p(planMantenimiento(cacheTotal: 0, escalaAnimacion: .5, puedeEscribirAjustes: false, shizuku: listo, bateria: bat(15, carga: true)),
+          PasoMantenimiento.optimizarApps).recomendado, isTrue);
+    });
+    test('caché pequeña y animaciones ya rápidas no se recomiendan', () {
+      final l = planMantenimiento(cacheTotal: 20 * mb, escalaAnimacion: .5, puedeEscribirAjustes: true, shizuku: listo, bateria: bat(90));
+      expect(p(l, PasoMantenimiento.borrarCaches).recomendado, isFalse);
+      expect(p(l, PasoMantenimiento.animaciones).recomendado, isFalse);
+    });
+    test('el informe solo cuenta mejoras', () {
+      const i = Informe(
+        Fotografia(libre: 10 * gb, cache: gb, ramDisponible: 2 * gb, puntuacion: 70),
+        Fotografia(libre: 11 * gb, cache: 0, ramDisponible: gb, puntuacion: 85),
+      );
+      expect(i.espacioLiberado, gb);
+      expect(i.cacheLiberada, gb);
+      expect(i.ramLiberada, 0);
+      expect(i.cambioPuntuacion, 15);
     });
   });
 }
