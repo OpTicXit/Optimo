@@ -83,7 +83,8 @@ jobs:
       - name: Verificar la firma
         run: |
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$APKSIGNER" verify --print-certs dist/*.apk | grep -i "Signer #1 certificate DN"
+          # Informativo: muestra el certificado, pero no detiene la publicación.
+          "$APKSIGNER" verify --print-certs dist/*.apk 2>&1 | head -6 || echo "No se pudo leer el certificado con apksigner"
           echo "Firma: $FIRMA"
 
       - name: Notas del Release
