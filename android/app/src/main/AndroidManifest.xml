@@ -15,6 +15,8 @@
     <!-- Tiempo de uso y tamaño de cada app. El usuario lo activa en Ajustes > Acceso a datos de uso. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
+    <!-- Abrir el diálogo del sistema para desinstalar las apps que el usuario elige. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Modo avanzado (opcional): el usuario lo concede desde una PC con ADB. Solo se usa para
          cambiar la velocidad de las animaciones del sistema, y se puede deshacer. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
@@ -53,6 +55,14 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Shizuku (opcional): recibe el permiso que el usuario concede desde la app de Shizuku. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
@@ -60,6 +70,8 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Saber si Shizuku está instalado (opcional, para borrar la caché de todas las apps). -->
+        <package android:name="moe.shizuku.privileged.api" />
         <!-- Ver las apps que tienen ícono en el lanzador, sin QUERY_ALL_PACKAGES. -->
         <intent>
             <action android:name="android.intent.action.MAIN"/>

@@ -50,6 +50,7 @@ android {
             signingConfig = if (tieneFirma) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
@@ -62,4 +63,10 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Shizuku (opcional): permisos de ADB sin PC, solo para borrar la caché de todas las apps.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 }

@@ -26,6 +26,8 @@ import io.flutter.plugin.common.StandardMethodCodec
  */
 class MainActivity : FlutterActivity() {
     private var resultadoBorrado: MethodChannel.Result? = null
+    private var resultadoDesinstalar: MethodChannel.Result? = null
+    private var shizuku: ShizukuHandler? = null
     private var urisPendientes: List<String> = emptyList()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -39,6 +41,9 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler(AppsHandler(applicationContext))
         MethodChannel(mensajero, "optimo/revision", StandardMethodCodec.INSTANCE, mensajero.makeBackgroundTaskQueue())
             .setMethodCallHandler(RevisionHandler(applicationContext))
+        shizuku = ShizukuHandler(applicationContext).also {
+            MethodChannel(mensajero, "optimo/shizuku").setMethodCallHandler(it)
+        }
         MethodChannel(mensajero, "optimo/acciones").setMethodCallHandler { call, result ->
             when (call.method) {
                 "borrar" -> borrar(call.argument<List<String>>("uris") ?: emptyList(), result)
@@ -46,6 +51,8 @@ class MainActivity : FlutterActivity() {
                 "abrirInfoApp" -> abrirInfoApp(call.argument<String>("paquete")!!, result)
                 "abrirAccesoUso" -> abrirAccesoUso(result)
                 "abrirAjuste" -> abrirAjuste(call.argument<String>("ajuste")!!, result)
+                "desinstalar" -> desinstalar(call.argument<String>("paquete")!!, result)
+                "abrirApp" -> abrirApp(call.argument<String>("paquete")!!, result)
                 else -> result.notImplemented()
             }
         }
@@ -89,6 +96,12 @@ class MainActivity : FlutterActivity() {
 
     @Deprecated("Se mantiene por compatibilidad con FlutterActivity")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == PETICION_DESINSTALAR) {
+            val r = resultadoDesinstalar
+            resultadoDesinstalar = null
+            r?.success(resultCode == Activity.RESULT_OK)
+            return
+        }
         if (requestCode == PETICION_BORRAR) {
             val r = resultadoBorrado
             resultadoBorrado = null
@@ -166,7 +179,45 @@ class MainActivity : FlutterActivity() {
         result.success(false)
     }
 
+    /**
+     * Abre el diálogo de desinstalación del sistema para una app. El usuario confirma o cancela;
+     * Optimo nunca desinstala por su cuenta. Devuelve true si la app se desinstaló.
+     */
+    @Suppress("DEPRECATION") // ACTION_DELETE con EXTRA_RETURN_RESULT sigue siendo la vía documentada
+    private fun desinstalar(paquete: String, result: MethodChannel.Result) {
+        if (resultadoDesinstalar != null) {
+            result.error("ocupado", "Ya hay una desinstalación en curso", null)
+            return
+        }
+        try {
+            val intent = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", paquete, null))
+                .putExtra(Intent.EXTRA_RETURN_RESULT, true)
+            resultadoDesinstalar = result
+            startActivityForResult(intent, PETICION_DESINSTALAR)
+        } catch (e: ActivityNotFoundException) {
+            resultadoDesinstalar = null
+            result.success(false)
+        }
+    }
+
+    /** Abre otra app (por ejemplo, Shizuku) si está instalada. */
+    private fun abrirApp(paquete: String, result: MethodChannel.Result) {
+        val intent = packageManager.getLaunchIntentForPackage(paquete)
+        if (intent == null) {
+            result.success(false)
+            return
+        }
+        startActivity(intent)
+        result.success(true)
+    }
+
+    override fun onDestroy() {
+        shizuku?.liberar()
+        super.onDestroy()
+    }
+
     companion object {
+        private const val PETICION_DESINSTALAR = 4712
         private const val PETICION_BORRAR = 4711
     }
 }
