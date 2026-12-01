@@ -38,9 +38,15 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          for v in ANDROID_KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::warning::Sin secretos del keystore: se firma con la clave de depuración (sirve para instalar, no para Play)."
+            echo "FIRMA=clave de depuración (para Google Play hay que cargar los secretos y volver a publicar)" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          for v in KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [ -z "${!v}" ]; then echo "::error::Falta el secreto $v"; exit 1; fi
           done
+          echo "FIRMA=clave de subida (lista para Google Play)" >> "$GITHUB_ENV"
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
           {
             echo "storeFile=upload-keystore.jks"
@@ -70,7 +76,12 @@ jobs:
         run: |
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$APKSIGNER" verify --print-certs dist/*.apk | grep -i "Signer #1 certificate DN"
-          jarsigner -verify dist/*.aab | tail -1
+          echo "Firma: $FIRMA"
+
+      - name: Notas del Release
+        run: |
+          cp store/notas-version.md dist/notas.md
+          printf '\n**Instalación:** descarga el `.apk` desde el teléfono y ábrelo.\n\n**Firma:** %s\n' "$FIRMA" >> dist/notas.md
 
       - name: Borrar la clave del runner
         if: always()
@@ -78,6 +89,8 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: |
+            dist/*.apk
+            dist/*.aab
           generate_release_notes: true
-          body_path: store/notas-version.md
+          body_path: dist/notas.md
