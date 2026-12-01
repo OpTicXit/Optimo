@@ -39,6 +39,42 @@ abstract class ServicioApps {
   Future<void> abrirAjustesAccesoUso();
   Future<List<UsoApp>> uso(DateTime desde);
   Future<void> abrirInfoApp(String paquete);
+
+  /// Abre el diálogo de desinstalación del sistema. true si el usuario la desinstaló.
+  Future<bool> desinstalar(String paquete);
+}
+
+/// Shizuku (opcional): borrar la caché de todas las apps con un comando de ADB.
+abstract class ServicioCache {
+  Future<EstadoShizuku> estado();
+  Future<bool> pedirPermiso();
+
+  /// Ejecuta `pm trim-caches`. true si Android aceptó el comando.
+  Future<bool> borrarTodo();
+
+  /// Abre Shizuku si está instalado; si no, su página en Google Play.
+  Future<void> abrirShizuku({required bool instalado});
+}
+
+class EstadoActualizacion {
+  const EstadoActualizacion({required this.disponible, required this.desdePlay, this.versionDisponible});
+  final bool disponible;
+
+  /// false si la app no se instaló desde Google Play (versión de prueba).
+  final bool desdePlay;
+  final int? versionDisponible;
+}
+
+abstract class ServicioActualizaciones {
+  /// (nombre, compilación), p. ej. ("1.1.0", "12").
+  Future<(String, String)> versionActual();
+  Future<EstadoActualizacion> buscar();
+
+  /// Actualización dentro de la app con Google Play.
+  Future<bool> actualizar();
+
+  /// Abre la página de versiones (para las versiones de prueba).
+  Future<void> abrirPaginaVersiones();
 }
 
 /// Pantallas de Ajustes del sistema que Optimo puede abrir.

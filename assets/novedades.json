@@ -1,0 +1,19 @@
+[
+  {
+    "version": "1.1.0",
+    "fecha": "2026-12-02",
+    "cambios": [
+      "Apps sin usar: márcalas y desinstálalas en lote; Android te pide confirmar cada una.",
+      "Caché: borra la caché de todas las apps con un toque usando Shizuku, o app por app con una guía paso a paso.",
+      "Optimo mide cuánto espacio liberaste al borrar caché o desinstalar apps y lo guarda en el historial.",
+      "Nuevo: buscar actualizaciones desde Ajustes y esta pantalla de novedades después de cada actualización."
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "fecha": "2026-12-01",
+    "cambios": [
+      "Primera versión: panel, archivos grandes, fotos duplicadas y parecidas, capturas, videos antiguos, uso de apps, historial y revisión del teléfono."
+    ]
+  }
+]

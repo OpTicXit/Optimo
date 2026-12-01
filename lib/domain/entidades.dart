@@ -164,7 +164,7 @@ class UsoApp {
       bytesApp == null ? null : bytesApp! + (bytesDatos ?? 0) + (bytesCache ?? 0);
 }
 
-enum OrigenLimpieza { archivosGrandes, duplicados, parecidas, capturas, videosAntiguos, categorias }
+enum OrigenLimpieza { archivosGrandes, duplicados, parecidas, capturas, videosAntiguos, categorias, apps, cache }
 
 /// Una limpieza confirmada por el usuario en el diálogo del sistema.
 class RegistroLimpieza {
@@ -220,4 +220,11 @@ class EstadoSistema {
   final bool puedeEscribir;
 
   double get escalaAnimacion => animaciones.isEmpty ? 1 : animaciones.reduce((a, b) => a > b ? a : b);
+}
+
+class EstadoShizuku {
+  const EstadoShizuku({required this.instalado, required this.activo, required this.permitido});
+  final bool instalado;
+  final bool activo;
+  final bool permitido;
 }

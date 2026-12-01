@@ -8,6 +8,7 @@ class Ajustes {
     this.sensibilidad = 6,
     this.tema = ModoTema.sistema,
     this.introVista = false,
+    this.ultimaVersionVista,
   });
 
   /// Tamaño mínimo para "archivos grandes".
@@ -21,16 +22,27 @@ class Ajustes {
   final ModoTema tema;
   final bool introVista;
 
+  /// "nombre+compilación" de la última versión cuyas novedades vio el usuario.
+  final String? ultimaVersionVista;
+
   static const opcionesMb = [10, 25, 50, 100, 250, 500, 1000];
   static const opcionesMeses = [3, 6, 12, 24];
 
-  Ajustes copyWith({int? umbralGrandesMb, int? mesesVideos, int? sensibilidad, ModoTema? tema, bool? introVista}) =>
+  Ajustes copyWith({
+    int? umbralGrandesMb,
+    int? mesesVideos,
+    int? sensibilidad,
+    ModoTema? tema,
+    bool? introVista,
+    String? ultimaVersionVista,
+  }) =>
       Ajustes(
         umbralGrandesMb: umbralGrandesMb ?? this.umbralGrandesMb,
         mesesVideos: mesesVideos ?? this.mesesVideos,
         sensibilidad: sensibilidad ?? this.sensibilidad,
         tema: tema ?? this.tema,
         introVista: introVista ?? this.introVista,
+        ultimaVersionVista: ultimaVersionVista ?? this.ultimaVersionVista,
       );
 
   Map<String, Object?> toJson() => {
@@ -39,6 +51,7 @@ class Ajustes {
         'sens': sensibilidad,
         'tema': tema.name,
         'intro': introVista,
+        'version': ultimaVersionVista,
       };
 
   factory Ajustes.fromJson(Map<String, Object?> j) => Ajustes(
@@ -47,6 +60,7 @@ class Ajustes {
         sensibilidad: (j['sens'] as num?)?.toInt() ?? 6,
         tema: ModoTema.values.asNameMap()[j['tema']] ?? ModoTema.sistema,
         introVista: j['intro'] as bool? ?? false,
+        ultimaVersionVista: j['version'] as String?,
       );
 }
 

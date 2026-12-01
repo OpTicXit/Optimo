@@ -7,6 +7,7 @@ import 'package:optimo/domain/logica/analizador.dart';
 import 'package:optimo/domain/logica/dhash.dart';
 import 'package:optimo/domain/logica/duplicados.dart';
 import 'package:optimo/domain/logica/meses.dart';
+import 'package:optimo/domain/logica/novedades.dart';
 import 'package:optimo/domain/servicios.dart';
 
 ArchivoMedio foto(int id, {int tamano = 1000, DateTime? fecha, int ancho = 100, int alto = 100}) => ArchivoMedio(
@@ -181,6 +182,28 @@ void main() {
     test('hace N meses respeta el fin de mes', () {
       expect(haceMeses(DateTime(2026, 3, 31), 1), DateTime(2026, 2, 28));
       expect(haceMeses(DateTime(2026, 1, 15), 6), DateTime(2025, 7, 15));
+    });
+  });
+
+  group('novedades', () {
+    const todas = [
+      Novedad(version: '1.2.0', fecha: '', cambios: ['c']),
+      Novedad(version: '1.1.0', fecha: '', cambios: ['b']),
+      Novedad(version: '1.0.0', fecha: '', cambios: ['a']),
+    ];
+    test('compara versiones', () {
+      expect(compararVersiones('1.10.0', '1.9.3'), greaterThan(0));
+      expect(compararVersiones('1.0.0+5', '1.0.0'), 0);
+    });
+    test('primera instalación y misma versión no muestran nada', () {
+      expect(novedadesParaMostrar(todas, ultimaVista: null, actual: '1.2.0+9'), isEmpty);
+      expect(novedadesParaMostrar(todas, ultimaVista: '1.2.0+9', actual: '1.2.0+9'), isEmpty);
+    });
+    test('saltar versiones muestra todas las intermedias, la más nueva primero', () {
+      expect(novedadesParaMostrar(todas, ultimaVista: '1.0.0+1', actual: '1.2.0+3').map((n) => n.version), ['1.2.0', '1.1.0']);
+    });
+    test('otra compilación de la misma versión (APK de prueba) muestra la versión actual', () {
+      expect(novedadesParaMostrar(todas, ultimaVista: '1.1.0+4', actual: '1.1.0+7').single.version, '1.1.0');
     });
   });
 }
