@@ -1,0 +1,186 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:optimo/core/formato.dart';
+import 'package:optimo/domain/entidades.dart';
+import 'package:optimo/domain/logica/analizador.dart';
+import 'package:optimo/domain/logica/dhash.dart';
+import 'package:optimo/domain/logica/duplicados.dart';
+import 'package:optimo/domain/logica/meses.dart';
+import 'package:optimo/domain/servicios.dart';
+
+ArchivoMedio foto(int id, {int tamano = 1000, DateTime? fecha, int ancho = 100, int alto = 100}) => ArchivoMedio(
+      id: id,
+      uri: 'content://media/external/images/media/$id',
+      nombre: 'IMG_$id.jpg',
+      tamano: tamano,
+      fecha: fecha ?? DateTime(2026, 1, id),
+      tipo: TipoMedio.imagen,
+      ancho: ancho,
+      alto: alto,
+    );
+
+/// Imagen 9x8 en degradado horizontal (decreciente) con ruido opcional.
+List<int> degradado({int semilla = 0, int ruido = 0, bool invertido = false}) {
+  final r = Random(semilla);
+  return [
+    for (var y = 0; y < 8; y++)
+      for (var x = 0; x < 9; x++)
+        ((invertido ? x * 28 : 255 - x * 28) + (ruido == 0 ? 0 : r.nextInt(ruido))).clamp(0, 255),
+  ];
+}
+
+class FuenteFalsa implements FuenteAnalisis {
+  FuenteFalsa(this.huellas, this.pixeles);
+  final Map<String, String> huellas;
+  final Map<String, List<int>> pixeles;
+  final llamadasHuella = <String>[];
+  @override
+  Future<String?> huella(String uri) async {
+    llamadasHuella.add(uri);
+    return huellas[uri];
+  }
+
+  @override
+  Future<List<int>?> grises(String uri, int ancho, int alto) async => pixeles[uri];
+}
+
+void main() {
+  group('formato', () {
+    test('bytes en español', () {
+      expect(fmtBytes(0), '0 B');
+      expect(fmtBytes(1536), '1,5 KB');
+      expect(fmtBytes(5 * 1024 * 1024 * 1024), '5,0 GB');
+      expect(fmtBytes(250 * 1024 * 1024), '250 MB');
+    });
+    test('duraciones', () {
+      expect(fmtDuracion(30 * 1000), 'menos de 1 min');
+      expect(fmtDuracion(45 * 60000), '45 min');
+      expect(fmtDuracion(135 * 60000), '2 h 15 min');
+      expect(fmtDuracion(120 * 60000), '2 h');
+    });
+    test('meses', () => expect(fmtMes(2026, 11), 'noviembre de 2026'));
+  });
+
+  group('dHash', () {
+    test('un degradado decreciente da todos los bits en 1', () {
+      final h = dHash(degradado());
+      expect(h.hex, 'ffffffffffffffff');
+      expect(dHash(degradado(invertido: true)).hex, '0000000000000000');
+      expect(h.distancia(dHash(degradado(invertido: true))), 64);
+    });
+    test('ruido leve casi no cambia el hash', () {
+      final a = dHash(degradado());
+      final b = dHash(degradado(semilla: 3, ruido: 10));
+      expect(a.distancia(b), lessThanOrEqualTo(6));
+    });
+    test('rechaza tamaños incorrectos', () {
+      expect(() => dHash(List.filled(64, 0)), throwsArgumentError);
+    });
+  });
+
+  group('agrupación', () {
+    test('exactos: mismo tamaño y huella; conserva el más antiguo', () {
+      final a = foto(1, fecha: DateTime(2025)), b = foto(2), c = foto(3), d = foto(4, tamano: 2000);
+      final g = agruparExactos({a: 'x', b: 'x', c: 'y', d: 'x'});
+      expect(g.length, 1);
+      expect(g.single.conservar, a);
+      expect(g.single.archivos.toSet(), {a, b});
+      expect(g.single.bytesRecuperables, 1000);
+    });
+
+    test('parecidas: unión transitiva y conserva la de mayor resolución', () {
+      final base = Huella64(0xFFFFFFFF, 0xFFFFFFFF);
+      final a = foto(1), b = foto(2, ancho: 4000, alto: 3000), c = foto(3), lejos = foto(4);
+      final g = agruparParecidas({
+        a: base,
+        b: Huella64(0xFFFFFFF0, 0xFFFFFFFF), // a 4 bits de a
+        c: Huella64(0xFFFFFF00, 0xFFFFFFFF), // a 8 de a, a 4 de b
+        lejos: const Huella64(0, 0),
+      }, umbral: 5);
+      expect(g.length, 1);
+      expect(g.single.archivos.toSet(), {a, b, c});
+      expect(g.single.conservar, b);
+      expect(g.single.archivos.first, b);
+    });
+
+    test('árbol BK coincide con la búsqueda por fuerza bruta', () {
+      final r = Random(42);
+      final hs = <ArchivoMedio, Huella64>{
+        for (var i = 0; i < 300; i++)
+          foto(i): Huella64(r.nextInt(1 << 32) & (i.isEven ? 0xFFFF0000 : 0xFFFFFFFF), r.nextInt(1 << 16)),
+      };
+      final grupos = agruparParecidas(hs, umbral: 8);
+      // fuerza bruta con unión
+      final l = hs.entries.toList();
+      final padre = List.generate(l.length, (i) => i);
+      int raiz(int i) => padre[i] == i ? i : padre[i] = raiz(padre[i]);
+      for (var i = 0; i < l.length; i++) {
+        for (var j = 0; j < i; j++) {
+          if (l[i].value.distancia(l[j].value) <= 8) padre[raiz(i)] = raiz(j);
+        }
+      }
+      final esperado = <int, Set<ArchivoMedio>>{};
+      for (var i = 0; i < l.length; i++) {
+        esperado.putIfAbsent(raiz(i), () => {}).add(l[i].key);
+      }
+      final esperadoGrupos = esperado.values.where((s) => s.length > 1).map((s) => s.toSet()).toSet();
+      expect(grupos.map((g) => g.archivos.toSet()).toSet(), esperadoGrupos);
+    });
+  });
+
+  group('analizador', () {
+    test('solo calcula huellas de fotos con tamaño repetido y no repite copias en parecidas', () async {
+      final a = foto(1, tamano: 500, fecha: DateTime(2024)), b = foto(2, tamano: 500), c = foto(3, tamano: 700);
+      final d = foto(4, tamano: 900);
+      final fuente = FuenteFalsa(
+        {a.uri: 'h1', b.uri: 'h1'},
+        {
+          a.uri: degradado(),
+          b.uri: degradado(),
+          c.uri: degradado(semilla: 1, ruido: 8), // parecida a "a"
+          d.uri: degradado(invertido: true),
+        },
+      );
+      final progresos = <ProgresoAnalisis>[];
+      final r = await analizarDuplicados([a, b, c, d], fuente, progreso: progresos.add);
+      expect(fuente.llamadasHuella.toSet(), {a.uri, b.uri});
+      expect(r.exactos.single.archivos.toSet(), {a, b});
+      expect(r.exactos.single.conservar, a);
+      expect(r.parecidas.single.archivos.toSet(), {a, c}); // b no aparece: es copia exacta de a
+      expect(progresos.last.fase, FaseAnalisis.listo);
+      final fases = progresos.map((p) => p.fase.index).toList();
+      expect(fases, orderedEquals([...fases]..sort()));
+    });
+
+    test('se puede cancelar', () async {
+      final fotos = [for (var i = 0; i < 50; i++) foto(i, tamano: 100)];
+      var n = 0;
+      final r = await analizarDuplicados(
+        fotos,
+        FuenteFalsa({}, {}),
+        progreso: (_) => n++,
+        cancelado: () => n >= 5,
+      );
+      expect(r.exactos, isEmpty);
+      expect(n, lessThan(10));
+    });
+  });
+
+  group('meses', () {
+    test('agrupa del más reciente al más antiguo', () {
+      final g = agruparPorMes([
+        foto(1, fecha: DateTime(2026, 3, 2)),
+        foto(2, fecha: DateTime(2026, 11, 5)),
+        foto(3, fecha: DateTime(2026, 3, 20)),
+      ]);
+      expect([for (final x in g) '${x.anio}-${x.mes}'], ['2026-11', '2026-3']);
+      expect(g.last.archivos.first.id, 3);
+      expect(g.last.bytes, 2000);
+    });
+    test('hace N meses respeta el fin de mes', () {
+      expect(haceMeses(DateTime(2026, 3, 31), 1), DateTime(2026, 2, 28));
+      expect(haceMeses(DateTime(2026, 1, 15), 6), DateTime(2025, 7, 15));
+    });
+  });
+}

@@ -1,0 +1,189 @@
+/// Entidades de Optimo (Dart puro).
+library;
+
+class Almacenamiento {
+  const Almacenamiento({required this.total, required this.libre});
+  final int total;
+  final int libre;
+  int get usado => total - libre;
+  double get fraccionUsada => total == 0 ? 0 : usado / total;
+}
+
+class Memoria {
+  const Memoria({required this.total, required this.disponible, required this.baja});
+  final int total;
+  final int disponible;
+  final bool baja;
+  int get enUso => total - disponible;
+  double get fraccionEnUso => total == 0 ? 0 : enUso / total;
+}
+
+enum SaludBateria { buena, sobrecalentada, muerta, sobrevoltaje, fallo, fria, desconocida }
+
+enum EstadoCarga { cargando, descargando, completa, sinCargar, desconocido }
+
+class Bateria {
+  const Bateria({
+    required this.nivel,
+    required this.temperaturaC,
+    required this.salud,
+    required this.estado,
+    required this.conectado,
+    this.voltajeMv,
+    this.tecnologia,
+    this.ciclos,
+  });
+
+  /// 0-100
+  final int nivel;
+  final double temperaturaC;
+  final SaludBateria salud;
+  final EstadoCarga estado;
+
+  /// "ac", "usb", "inalambrico" o null si no está conectado.
+  final String? conectado;
+  final int? voltajeMv;
+  final String? tecnologia;
+  final int? ciclos;
+
+  bool get cargando => estado == EstadoCarga.cargando;
+}
+
+class InfoDispositivo {
+  const InfoDispositivo({
+    required this.fabricante,
+    required this.modelo,
+    required this.android,
+    required this.sdk,
+    required this.abi,
+    required this.pantalla,
+  });
+  final String fabricante, modelo, android, abi, pantalla;
+  final int sdk;
+}
+
+enum TipoMedio { imagen, video, audio, documento, otro }
+
+/// Un archivo indexado por MediaStore.
+class ArchivoMedio {
+  const ArchivoMedio({
+    required this.id,
+    required this.uri,
+    required this.nombre,
+    required this.tamano,
+    required this.fecha,
+    required this.tipo,
+    this.mime,
+    this.ancho,
+    this.alto,
+    this.carpeta,
+  });
+
+  final int id;
+  final String uri;
+  final String nombre;
+  final int tamano;
+  final DateTime fecha;
+  final TipoMedio tipo;
+  final String? mime;
+  final int? ancho, alto;
+  final String? carpeta;
+
+  int get pixeles => (ancho ?? 0) * (alto ?? 0);
+
+  factory ArchivoMedio.fromMap(Map<Object?, Object?> m) => ArchivoMedio(
+        id: (m['id'] as num).toInt(),
+        uri: m['uri'] as String,
+        nombre: (m['nombre'] as String?) ?? 'Sin nombre',
+        tamano: (m['tamano'] as num?)?.toInt() ?? 0,
+        fecha: DateTime.fromMillisecondsSinceEpoch((m['fecha'] as num?)?.toInt() ?? 0),
+        tipo: TipoMedio.values.asNameMap()[m['tipo']] ?? TipoMedio.otro,
+        mime: m['mime'] as String?,
+        ancho: (m['ancho'] as num?)?.toInt(),
+        alto: (m['alto'] as num?)?.toInt(),
+        carpeta: m['carpeta'] as String?,
+      );
+
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'uri': uri,
+        'nombre': nombre,
+        'tamano': tamano,
+        'fecha': fecha.millisecondsSinceEpoch,
+        'tipo': tipo.name,
+        'mime': mime,
+        'ancho': ancho,
+        'alto': alto,
+        'carpeta': carpeta,
+      };
+
+  @override
+  bool operator ==(Object other) => other is ArchivoMedio && other.uri == uri;
+  @override
+  int get hashCode => uri.hashCode;
+}
+
+enum Categoria { fotos, videos, audio, documentos, descargas }
+
+class ResumenCategoria {
+  const ResumenCategoria({
+    required this.categoria,
+    required this.bytes,
+    required this.cantidad,
+    this.parcial = false,
+  });
+  final Categoria categoria;
+  final int bytes;
+  final int cantidad;
+
+  /// true si Android no deja ver todos los archivos de esta categoría sin permisos especiales.
+  final bool parcial;
+}
+
+class UsoApp {
+  const UsoApp({
+    required this.paquete,
+    required this.nombre,
+    required this.tiempoPrimerPlanoMs,
+    this.bytesApp,
+    this.bytesDatos,
+    this.bytesCache,
+    this.ultimoUso,
+    this.icono,
+  });
+  final String paquete;
+  final String nombre;
+  final int tiempoPrimerPlanoMs;
+  final int? bytesApp, bytesDatos, bytesCache;
+  final DateTime? ultimoUso;
+  final List<int>? icono; // PNG
+
+  int? get bytesTotal =>
+      bytesApp == null ? null : bytesApp! + (bytesDatos ?? 0) + (bytesCache ?? 0);
+}
+
+enum OrigenLimpieza { archivosGrandes, duplicados, parecidas, capturas, videosAntiguos, categorias }
+
+/// Una limpieza confirmada por el usuario en el diálogo del sistema.
+class RegistroLimpieza {
+  const RegistroLimpieza({
+    required this.fecha,
+    required this.bytes,
+    required this.cantidad,
+    required this.origen,
+  });
+  final DateTime fecha;
+  final int bytes;
+  final int cantidad;
+  final OrigenLimpieza origen;
+
+  Map<String, Object?> toJson() =>
+      {'fecha': fecha.toIso8601String(), 'bytes': bytes, 'cantidad': cantidad, 'origen': origen.name};
+
+  factory RegistroLimpieza.fromJson(Map<String, Object?> j) => RegistroLimpieza(
+        fecha: DateTime.parse(j['fecha'] as String),
+        bytes: (j['bytes'] as num).toInt(),
+        cantidad: (j['cantidad'] as num).toInt(),
+        origen: OrigenLimpieza.values.asNameMap()[j['origen']] ?? OrigenLimpieza.archivosGrandes,
+      );
+}
