@@ -24,6 +24,8 @@ Sin "boost" de RAM, sin "enfriar la CPU", sin alertas falsas de virus y sin perm
 
 ## Funciones
 
+- **Revisión del teléfono:** puntuación de salud con reglas medibles (espacio libre, estado térmico, ahorro de batería, escala de animaciones, fondo animado, parche de seguridad, días encendido, apps sin uso en 30 días y cachés grandes). Cada recomendación abre el ajuste exacto del sistema.
+- **Modo avanzado (ADB):** con `WRITE_SECURE_SETTINGS` concedido desde una PC, cambia las escalas de animación (0x, 0,5x o 1x) desde la app y permite deshacerlo.
 - **Panel:** almacenamiento usado y libre, batería (nivel, temperatura, salud, carga y ciclos), RAM (solo informativa) e información del equipo.
 - **Por categorías:** fotos, videos, audio, documentos y descargas (MediaStore).
 - **Archivos grandes:** umbral configurable, vista previa y borrado con `MediaStore.createDeleteRequest` (Android 11+).
@@ -42,6 +44,7 @@ Sin "boost" de RAM, sin "enfriar la CPU", sin alertas falsas de virus y sin perm
 | Comportamiento engañoso | Sin "boost", sin cerrar procesos, sin alertas de urgencia. Una prueba revisa que no aparezcan esos textos. |
 | Permisos explicados | Pantallas que explican el permiso de medios y el acceso de uso antes de pedirlos. |
 | Borrado | Siempre con el diálogo del sistema (Android 11+) o con confirmación propia (Android 7-10). |
+| Ajustes del sistema | No toca archivos del sistema (Android no lo permite sin root). Solo escribe las escalas de animación y únicamente si el usuario concede el permiso por ADB. |
 | Privacidad | Sin permiso de INTERNET, sin anuncios y sin analítica. |
 
 ## Arquitectura
@@ -67,13 +70,14 @@ flowchart TB
     K2["MediosHandler (cola en segundo plano)<br/>MediaStore · miniaturas · SHA-256"]
     K3["AppsHandler<br/>UsageStats · StorageStats"]
     K4["MainActivity<br/>createDeleteRequest · Ajustes"]
+    K5["RevisionHandler<br/>Settings.Global · PowerManager"]
   end
   UI --> P --> S
   P --> L
   C -.implementa.-> S
   I --> L
   I --> K2
-  C --> K1 & K2 & K3 & K4
+  C --> K1 & K2 & K3 & K4 & K5
   H -.implementa.-> S
 ```
 

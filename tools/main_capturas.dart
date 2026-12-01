@@ -18,6 +18,7 @@ import 'package:optimo/presentation/limpiar/duplicados_page.dart';
 import 'package:optimo/presentation/limpiar/grandes_page.dart';
 import 'package:optimo/presentation/limpiar/meses_page.dart';
 import 'package:optimo/presentation/providers.dart';
+import 'package:optimo/presentation/revision/revision_page.dart';
 
 const _gb = 1024 * 1024 * 1024, _mb = 1024 * 1024;
 
@@ -132,6 +133,8 @@ class _Apps implements ServicioApps {
         UsoApp(paquete: 'e', nombre: 'Mapas', tiempoPrimerPlanoMs: 18 * 60000, bytesApp: 350 * _mb),
         UsoApp(paquete: 'f', nombre: 'Correo', tiempoPrimerPlanoMs: 9 * 60000, bytesApp: 290 * _mb),
         UsoApp(paquete: 'g', nombre: 'Cámara', tiempoPrimerPlanoMs: 4 * 60000, bytesApp: 120 * _mb),
+        UsoApp(paquete: 'h', nombre: 'Juego de carreras', tiempoPrimerPlanoMs: 0, bytesApp: 1 * _gb + 600 * _mb),
+        UsoApp(paquete: 'i', nombre: 'Editor de video', tiempoPrimerPlanoMs: 0, bytesApp: 480 * _mb),
       ];
 }
 
@@ -142,6 +145,24 @@ class _Permisos implements ServicioPermisos {
   Future<EstadoPermiso> pedirMedios() async => EstadoPermiso.concedido;
   @override
   Future<void> abrirAjustesApp() async {}
+}
+
+class _Revision implements ServicioRevision {
+  @override
+  Future<EstadoSistema> estado() async => EstadoSistema(
+        animaciones: const [1, 1, 1],
+        ahorroBateria: false,
+        termico: 0,
+        fondoAnimado: true,
+        parcheSeguridad: DateTime(2026, 4, 5),
+        encendido: const Duration(days: 12),
+        desarrollador: false,
+        puedeEscribir: false,
+      );
+  @override
+  Future<bool> fijarAnimaciones(double escala) async => false;
+  @override
+  Future<void> abrirAjuste(AjusteSistema ajuste) async {}
 }
 
 class _Ejecutor implements EjecutorAnalisis {
@@ -175,6 +196,7 @@ void main() {
     servicioAppsProvider.overrideWithValue(_Apps()),
     servicioPermisosProvider.overrideWithValue(_Permisos()),
     ejecutorAnalisisProvider.overrideWithValue(_Ejecutor()),
+    servicioRevisionProvider.overrideWithValue(_Revision()),
     repoHistorialProvider.overrideWithValue(historial),
     repoAjustesProvider.overrideWithValue(AjustesEnMemoria(Ajustes(
       introVista: q['intro'] != '1',
@@ -189,6 +211,7 @@ void main() {
     'duplicados' => const DuplicadosPage(),
     'categorias' => const CategoriasPage(),
     'capturas' => const MesesPage.capturas(),
+    'revision' => const RevisionPage(),
     _ => null,
   };
   if (ruta != null) {

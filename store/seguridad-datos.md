@@ -28,6 +28,12 @@ Play Console → Contenido de la app → **Permisos de fotos y videos**. Optimo 
 
 ## Otros permisos
 - `READ_MEDIA_AUDIO`: tamaño y archivos grandes de audio (categoría Audio).
+- `WRITE_SECURE_SETTINGS` (modo avanzado, opcional): **no se concede desde la app**; solo el usuario puede darlo desde una
+  PC con `adb shell pm grant`. Se usa únicamente para cambiar las tres escalas de animación del sistema, con opción de volver
+  a 1x. No es un permiso de la lista de permisos restringidos de Play, pero si el equipo de revisión pregunta, la explicación es:
+  > The optional "advanced mode" lets users who grant WRITE_SECURE_SETTINGS via ADB change the system animation scales
+  > (0x / 0.5x / 1x) from the app, the same setting available in Developer options. It is never granted automatically
+  > and can be reverted at any time.
 - `PACKAGE_USAGE_STATS`: el usuario lo activa en Ajustes; la app lo explica antes en la pestaña Apps. No requiere formulario.
 - **No** usa `MANAGE_EXTERNAL_STORAGE` ni `QUERY_ALL_PACKAGES` (la lista de apps sale de las que tienen ícono en el lanzador).
 - **ID de publicidad:** No. **Anuncios:** No. **Acceso a la app:** sin restricciones (no hay inicio de sesión).
