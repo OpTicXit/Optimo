@@ -1,6 +1,5 @@
-Primera versión de Optimo:
-• Revisión del teléfono con puntuación de salud y modo avanzado por ADB.
-• Panel con almacenamiento, batería, RAM e información del equipo.
-• Archivos grandes, fotos duplicadas y parecidas, capturas y videos antiguos.
-• Uso y tamaño de apps, e historial de espacio liberado.
-• Sin internet, sin anuncios y sin promesas falsas.
+Novedades de la versión 1.1.0:
+• Apps sin usar: selecciónalas y desinstálalas en lote (Android confirma cada una).
+• Caché: borra la de todas las apps con Shizuku o app por app con una guía.
+• Optimo mide lo liberado y lo guarda en el historial.
+• Buscar actualizaciones y pantalla de novedades después de cada actualización.

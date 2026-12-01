@@ -34,6 +34,12 @@ Play Console → Contenido de la app → **Permisos de fotos y videos**. Optimo 
   > The optional "advanced mode" lets users who grant WRITE_SECURE_SETTINGS via ADB change the system animation scales
   > (0x / 0.5x / 1x) from the app, the same setting available in Developer options. It is never granted automatically
   > and can be reverted at any time.
+- `REQUEST_DELETE_PACKAGES`: abre el diálogo de desinstalación del sistema para las apps que el usuario marca.
+  Es un permiso normal (no requiere formulario). El usuario confirma cada desinstalación.
+- **Shizuku** (opcional): el `ShizukuProvider` del manifiesto está protegido con `INTERACT_ACROSS_USERS_FULL` (solo lo
+  puede llamar Shizuku). Optimo no pide ese permiso; el usuario instala Shizuku y autoriza a Optimo desde allí. Solo se
+  ejecuta `pm trim-caches` para borrar cachés.
+- **Actualizaciones:** la librería oficial de Google Play (In-App Updates) habla con Play Store; Optimo sigue sin permiso de INTERNET.
 - `PACKAGE_USAGE_STATS`: el usuario lo activa en Ajustes; la app lo explica antes en la pestaña Apps. No requiere formulario.
 - **No** usa `MANAGE_EXTERNAL_STORAGE` ni `QUERY_ALL_PACKAGES` (la lista de apps sale de las que tienen ícono en el lanzador).
 - **ID de publicidad:** No. **Anuncios:** No. **Acceso a la app:** sin restricciones (no hay inicio de sesión).

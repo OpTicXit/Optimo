@@ -26,6 +26,8 @@ Sin "boost" de RAM, sin "enfriar la CPU", sin alertas falsas de virus y sin perm
 
 - **Revisión del teléfono:** puntuación de salud con reglas medibles (espacio libre, estado térmico, ahorro de batería, escala de animaciones, fondo animado, parche de seguridad, días encendido, apps sin uso en 30 días y cachés grandes). Cada recomendación abre el ajuste exacto del sistema.
 - **Modo avanzado (ADB):** con `WRITE_SECURE_SETTINGS` concedido desde una PC, cambia las escalas de animación (0x, 0,5x o 1x) desde la app y permite deshacerlo.
+- **Apps sin usar y caché:** selección múltiple para desinstalar (diálogo del sistema por cada app) y borrado de la caché de todas las apps con **Shizuku** (`pm trim-caches`) o app por app con una guía. Optimo mide lo liberado.
+- **Actualizaciones y novedades:** actualización dentro de la app con Google Play (In-App Updates) y pantalla con el número de versión y las novedades (`assets/novedades.json`) después de cada actualización.
 - **Panel:** almacenamiento usado y libre, batería (nivel, temperatura, salud, carga y ciclos), RAM (solo informativa) e información del equipo.
 - **Por categorías:** fotos, videos, audio, documentos y descargas (MediaStore).
 - **Archivos grandes:** umbral configurable, vista previa y borrado con `MediaStore.createDeleteRequest` (Android 11+).
@@ -45,6 +47,8 @@ Sin "boost" de RAM, sin "enfriar la CPU", sin alertas falsas de virus y sin perm
 | Permisos explicados | Pantallas que explican el permiso de medios y el acceso de uso antes de pedirlos. |
 | Borrado | Siempre con el diálogo del sistema (Android 11+) o con confirmación propia (Android 7-10). |
 | Ajustes del sistema | No toca archivos del sistema (Android no lo permite sin root). Solo escribe las escalas de animación y únicamente si el usuario concede el permiso por ADB. |
+| Desinstalar | `REQUEST_DELETE_PACKAGES`: abre el diálogo del sistema por cada app elegida. Nunca desinstala por su cuenta. |
+| Caché de otras apps | Android no lo permite a apps normales. Con Shizuku (opcional, el usuario lo instala y autoriza) se usa el comando oficial `pm trim-caches`. |
 | Privacidad | Sin permiso de INTERNET, sin anuncios y sin analítica. |
 
 ## Arquitectura

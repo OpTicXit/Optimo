@@ -31,7 +31,8 @@ CAPTURAS DE PANTALLA Y VIDEOS ANTIGUOS
 
 USO DE APPS
 • Tiempo de pantalla de hoy o de los últimos 7 días y el tamaño de cada app.
-• Abre la página de información de cualquier app en Ajustes para borrar su caché o desinstalarla tú mismo. Optimo nunca desinstala ni cierra apps.
+• Apps sin usar en 30 días: márcalas y desinstálalas en lote. Android te pide confirmar cada una.
+• Caché: bórrala app por app con una guía, o la de todas a la vez con Shizuku (opcional). Optimo mide cuánto liberaste.
 
 HISTORIAL
 • Cuánto espacio has liberado en total y en cada limpieza.
