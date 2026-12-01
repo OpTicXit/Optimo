@@ -11,6 +11,7 @@ import '../ajustes/ajustes_page.dart';
 import '../comun/tarjeta.dart';
 import '../limpiar/categorias_page.dart';
 import '../providers.dart';
+import '../revision/revision_page.dart';
 
 /// Panel: almacenamiento, batería, RAM (informativa) y datos del equipo.
 class PanelPage extends ConsumerStatefulWidget {
@@ -44,7 +45,9 @@ class _PanelPageState extends ConsumerState<PanelPage> {
     ref
       ..invalidate(almacenamientoProvider)
       ..invalidate(bateriaProvider)
-      ..invalidate(memoriaProvider);
+      ..invalidate(memoriaProvider)
+      ..invalidate(estadoSistemaProvider)
+      ..invalidate(revisionProvider);
     await ref.read(almacenamientoProvider.future);
   }
 
@@ -67,7 +70,9 @@ class _PanelPageState extends ConsumerState<PanelPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            const Entrada(indice: 0, child: _TarjetaAlmacenamiento()),
+            const Entrada(indice: 0, child: TarjetaRevision()),
+            const SizedBox(height: 12),
+            const Entrada(indice: 1, child: _TarjetaAlmacenamiento()),
             const SizedBox(height: 12),
             if (liberado > 0) ...[
               Entrada(

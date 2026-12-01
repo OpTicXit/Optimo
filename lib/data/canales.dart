@@ -153,7 +153,35 @@ class ServicioAppsCanal implements ServicioApps {
             bytesCache: (m['bytesCache'] as num?)?.toInt(),
             ultimoUso: _i(m['ultimoUso']) > 0 ? DateTime.fromMillisecondsSinceEpoch(_i(m['ultimoUso'])) : null,
             icono: m['icono'] as Uint8List?,
+            sistema: m['sistema'] == true,
           ),
     ];
   }
+}
+
+const canalRevision = MethodChannel('optimo/revision');
+
+class ServicioRevisionCanal implements ServicioRevision {
+  @override
+  Future<EstadoSistema> estado() async {
+    final m = await canalRevision.invokeMapMethod<String, Object?>('estado') ?? {};
+    final parche = m['parche'] as String?;
+    return EstadoSistema(
+      animaciones: [for (final x in (m['animaciones'] as List<Object?>? ?? const [])) (x! as num).toDouble()],
+      ahorroBateria: m['ahorroBateria'] == true,
+      termico: (m['termico'] as num?)?.toInt() ?? -1,
+      fondoAnimado: m['fondoAnimado'] == true,
+      parcheSeguridad: parche == null || parche.isEmpty ? null : DateTime.tryParse(parche),
+      encendido: Duration(milliseconds: _i(m['encendidoMs'])),
+      desarrollador: m['desarrollador'] == true,
+      puedeEscribir: m['puedeEscribir'] == true,
+    );
+  }
+
+  @override
+  Future<bool> fijarAnimaciones(double escala) async =>
+      await canalRevision.invokeMethod<bool>('fijarAnimaciones', {'escala': escala}) ?? false;
+
+  @override
+  Future<void> abrirAjuste(AjusteSistema ajuste) => canalAcciones.invokeMethod('abrirAjuste', {'ajuste': ajuste.name});
 }

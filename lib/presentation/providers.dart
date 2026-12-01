@@ -7,6 +7,7 @@ import '../domain/entidades.dart';
 import '../domain/logica/analizador.dart';
 import '../domain/logica/duplicados.dart';
 import '../domain/logica/meses.dart';
+import '../domain/logica/revision.dart';
 import '../domain/servicios.dart';
 
 // --- servicios (se sobrescriben en main() y en las pruebas) ---
@@ -14,6 +15,7 @@ final servicioDispositivoProvider = Provider<ServicioDispositivo>((_) => throw U
 final servicioMediosProvider = Provider<ServicioMedios>((_) => throw UnimplementedError());
 final servicioAppsProvider = Provider<ServicioApps>((_) => throw UnimplementedError());
 final servicioPermisosProvider = Provider<ServicioPermisos>((_) => throw UnimplementedError());
+final servicioRevisionProvider = Provider<ServicioRevision>((_) => throw UnimplementedError());
 final ejecutorAnalisisProvider = Provider<EjecutorAnalisis>((_) => throw UnimplementedError());
 final repoHistorialProvider = Provider<RepositorioHistorial>((_) => throw UnimplementedError());
 final repoAjustesProvider = Provider<RepositorioAjustes>((_) => AjustesEnMemoria());
@@ -214,3 +216,30 @@ class PestanaNotifier extends Notifier<int> {
 }
 
 final pestanaProvider = NotifierProvider<PestanaNotifier, int>(PestanaNotifier.new);
+
+// --- revisión del teléfono ---
+final estadoSistemaProvider = FutureProvider<EstadoSistema>((ref) => ref.watch(servicioRevisionProvider).estado());
+
+/// Ejecuta la revisión completa. Se recalcula al invalidar (botón "Revisar de nuevo").
+final revisionProvider = FutureProvider<ResultadoRevision>((ref) async {
+  final alm = await ref.watch(almacenamientoProvider.future);
+  final sistema = await ref.watch(estadoSistemaProvider.future);
+  Bateria? bat;
+  try {
+    bat = await ref.watch(bateriaProvider.future);
+  } catch (_) {
+    bat = null;
+  }
+  List<UsoApp>? apps;
+  if (await ref.watch(accesoUsoProvider.future)) {
+    apps = await ref.watch(servicioAppsProvider).uso(DateTime.now().subtract(const Duration(days: 30)));
+  }
+  return revisar(
+    almacenamiento: alm,
+    bateria: bat,
+    sistema: sistema,
+    apps30Dias: apps,
+    ahora: DateTime.now(),
+    paquetePropio: 'com.opticxit.optimo',
+  );
+});

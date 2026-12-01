@@ -159,3 +159,30 @@ class FuenteFalsa implements FuenteAnalisis {
 }
 
 HistorialEnMemoria historialVacio() => HistorialEnMemoria();
+
+class RevisionFalsa implements ServicioRevision {
+  RevisionFalsa({this.puedeEscribir = false, this.escala = 1});
+  bool puedeEscribir;
+  double escala;
+  final abiertos = <AjusteSistema>[];
+  @override
+  Future<EstadoSistema> estado() async => EstadoSistema(
+        animaciones: [escala, escala, escala],
+        ahorroBateria: true,
+        termico: 0,
+        fondoAnimado: false,
+        parcheSeguridad: DateTime(2026, 10, 1),
+        encendido: const Duration(days: 2),
+        desarrollador: false,
+        puedeEscribir: puedeEscribir,
+      );
+  @override
+  Future<bool> fijarAnimaciones(double e) async {
+    if (!puedeEscribir) return false;
+    escala = e;
+    return true;
+  }
+
+  @override
+  Future<void> abrirAjuste(AjusteSistema ajuste) async => abiertos.add(ajuste);
+}

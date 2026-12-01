@@ -11,7 +11,8 @@ import 'package:optimo/presentation/providers.dart';
 import 'falsos.dart';
 
 class Montaje {
-  Montaje(this.medios, this.apps, this.permisos, this.historial);
+  Montaje(this.medios, this.apps, this.permisos, this.historial, this.revision);
+  final RevisionFalsa revision;
   final MediosFalso medios;
   final AppsFalso apps;
   final PermisosFalso permisos;
@@ -25,11 +26,13 @@ Future<Montaje> montar(
   PermisosFalso? permisos,
   Ajustes ajustes = const Ajustes(introVista: true),
   int sdk = 35,
+  RevisionFalsa? revision,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.6;
   addTearDown(tester.view.reset);
-  final m = Montaje(medios ?? MediosFalso(), apps ?? AppsFalso(), permisos ?? PermisosFalso(), HistorialEnMemoria());
+  final m = Montaje(medios ?? MediosFalso(), apps ?? AppsFalso(), permisos ?? PermisosFalso(), HistorialEnMemoria(),
+      revision ?? RevisionFalsa());
   await tester.pumpWidget(ProviderScope(
     overrides: [
       servicioDispositivoProvider.overrideWithValue(DispositivoFalso(sdk: sdk)),
@@ -37,6 +40,7 @@ Future<Montaje> montar(
       servicioAppsProvider.overrideWithValue(m.apps),
       servicioPermisosProvider.overrideWithValue(m.permisos),
       ejecutorAnalisisProvider.overrideWithValue(EjecutorFalso(FuenteFalsa())),
+      servicioRevisionProvider.overrideWithValue(m.revision),
       repoHistorialProvider.overrideWithValue(m.historial),
       repoAjustesProvider.overrideWithValue(AjustesEnMemoria(ajustes)),
     ],
@@ -208,5 +212,54 @@ void main() {
     expect(find.text('2,5 GB'), findsOneWidget);
     expect(find.text('Videos antiguos'), findsOneWidget);
     expect(find.text('13 archivos en 2 limpiezas'), findsOneWidget);
+  });
+
+  testWidgets('la revisión aparece en el panel con su puntuación', (tester) async {
+    await montar(tester);
+    expect(find.text('Revisión del teléfono'), findsOneWidget);
+    expect(find.text('85'), findsOneWidget); // 100 - 10 (animaciones) - 5 (ahorro)
+  });
+
+  testWidgets('revisión sin ADB: guía para reducir animaciones y abre Ajustes', (tester) async {
+    final m = await montar(tester);
+    await tester.tap(find.text('Revisión del teléfono'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ahorro de batería activado'), findsOneWidget);
+    expect(find.textContaining('Animaciones a velocidad normal'), findsOneWidget);
+    await tester.tap(find.text('Hacerlo a mano'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir Opciones de desarrollador'));
+    await tester.pumpAndSettle();
+    expect(m.revision.abiertos, [AjusteSistema.desarrollador]);
+  });
+
+  testWidgets('revisión con ADB: aplica 0,5x y se puede volver a 1x', (tester) async {
+    final m = await montar(tester, revision: RevisionFalsa(puedeEscribir: true));
+    await tester.tap(find.text('Revisión del teléfono'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aplicar 0,5x'));
+    await tester.pumpAndSettle();
+    expect(m.revision.escala, 0.5);
+    // el aviso del primer cambio tapa el botón de abajo
+    ScaffoldMessenger.of(tester.element(find.byType(Scaffold).last)).removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.text('Volver a 1x'), find.byType(Scrollable).last, const Offset(0, -300));
+    expect(find.text('Animaciones rápidas (0,5x)'), findsOneWidget);
+    await tester.tap(find.text('Volver a 1x'));
+    await tester.pumpAndSettle();
+    expect(m.revision.escala, 1);
+  });
+
+  testWidgets('modo avanzado muestra el comando de ADB', (tester) async {
+    await montar(tester);
+    await tester.tap(find.byTooltip('Ajustes'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.text('Modo avanzado (ADB)'), find.byType(Scrollable).last, const Offset(0, -300));
+    await tester.tap(find.text('Modo avanzado (ADB)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Modo avanzado inactivo'), findsOneWidget);
+    await tester.dragUntilVisible(
+        find.textContaining('pm grant com.opticxit.optimo'), find.byType(Scrollable).last, const Offset(0, -300));
+    expect(find.textContaining('WRITE_SECURE_SETTINGS'), findsWidgets);
   });
 }

@@ -19,6 +19,7 @@ Future<void> main() async {
       servicioAppsProvider.overrideWithValue(ServicioAppsCanal()),
       servicioPermisosProvider.overrideWithValue(ServicioPermisosReal(() async => (await dispositivo.info()).sdk)),
       ejecutorAnalisisProvider.overrideWithValue(EjecutorAnalisisIsolate()),
+      servicioRevisionProvider.overrideWithValue(ServicioRevisionCanal()),
       repoHistorialProvider.overrideWithValue(almacen.historial),
       repoAjustesProvider.overrideWithValue(almacen.ajustes),
     ],

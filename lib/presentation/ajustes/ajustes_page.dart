@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/ajustes.dart';
 import '../providers.dart';
+import '../revision/modo_avanzado_page.dart';
 
 const urlPrivacidad = 'https://opticxit.github.io/Optimo/privacy.html';
 
@@ -100,6 +101,13 @@ class AjustesPage extends ConsumerWidget {
             title: const Text('Revisar permisos en Ajustes del sistema'),
             trailing: const Icon(Icons.open_in_new),
             onTap: () => ref.read(servicioPermisosProvider).abrirAjustesApp(),
+          ),
+          ListTile(
+            leading: const Icon(Icons.terminal),
+            title: const Text('Modo avanzado (ADB)'),
+            subtitle: const Text('Opcional: permite que Optimo cambie la velocidad de las animaciones.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const ModoAvanzadoPage())),
           ),
           titulo('Información'),
           ListTile(
