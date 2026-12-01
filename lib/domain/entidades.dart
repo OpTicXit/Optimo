@@ -228,3 +228,33 @@ class EstadoShizuku {
   final bool activo;
   final bool permitido;
 }
+
+class Hardware {
+  const Hardware({
+    required this.nucleos,
+    required this.frecuenciasMhz,
+    required this.chip,
+    required this.kernel,
+    required this.sensores,
+    required this.refrescoHz,
+    required this.abis,
+  });
+  final int nucleos;
+  final List<int> frecuenciasMhz;
+  final String chip;
+  final String kernel;
+  final List<String> sensores;
+  final double refrescoHz;
+  final List<String> abis;
+
+  int? get frecuenciaMaxMhz => frecuenciasMhz.isEmpty ? null : frecuenciasMhz.reduce((a, b) => a > b ? a : b);
+}
+
+/// Comandos que Optimo puede pedirle a Shizuku (lista cerrada, definida también en Kotlin).
+enum ComandoShizuku { borrarCaches, cerrarSegundoPlano, optimizarApps, animaciones05, animaciones1, concederAjustes }
+
+class ResultadoComando {
+  const ResultadoComando({required this.ok, required this.duracion});
+  final bool ok;
+  final Duration duracion;
+}

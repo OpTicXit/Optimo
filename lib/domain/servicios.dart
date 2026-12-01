@@ -7,6 +7,7 @@ abstract class ServicioDispositivo {
   Future<Memoria> memoria();
   Future<Bateria> bateria();
   Future<InfoDispositivo> info();
+  Future<Hardware> hardware();
 }
 
 abstract class ServicioMedios {
@@ -51,6 +52,9 @@ abstract class ServicioCache {
 
   /// Ejecuta `pm trim-caches`. true si Android aceptó el comando.
   Future<bool> borrarTodo();
+
+  /// Ejecuta uno de los comandos permitidos.
+  Future<ResultadoComando> ejecutar(ComandoShizuku comando);
 
   /// Abre Shizuku si está instalado; si no, su página en Google Play.
   Future<void> abrirShizuku({required bool instalado});

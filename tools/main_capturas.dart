@@ -75,6 +75,16 @@ class _Dispositivo implements ServicioDispositivo {
       nivel: 76, temperaturaC: 31.5, salud: SaludBateria.buena, estado: EstadoCarga.cargando,
       conectado: 'usb', voltajeMv: 4123, tecnologia: 'Li-ion', ciclos: 212);
   @override
+  Future<Hardware> hardware() async => const Hardware(
+        nucleos: 8,
+        frecuenciasMhz: [2050, 2050, 2050, 2050, 2350, 2350, 2350, 3000],
+        chip: 'Google Tensor G3',
+        kernel: '6.1.75',
+        sensores: ['Acelerómetro', 'Giroscopio', 'Proximidad', 'Luz ambiental', 'Huella'],
+        refrescoHz: 120,
+        abis: ['arm64-v8a'],
+      );
+  @override
   Future<InfoDispositivo> info() async => const InfoDispositivo(
       fabricante: 'Google', modelo: 'Pixel 8', android: '16', sdk: 36, abi: 'arm64-v8a', pantalla: '1080 × 2400');
 }
@@ -174,6 +184,9 @@ class _Cache implements ServicioCache {
   Future<bool> pedirPermiso() async => true;
   @override
   Future<bool> borrarTodo() async => true;
+  @override
+  Future<ResultadoComando> ejecutar(ComandoShizuku comando) async =>
+      const ResultadoComando(ok: true, duracion: Duration(seconds: 3));
   @override
   Future<void> abrirShizuku({required bool instalado}) async {}
 }

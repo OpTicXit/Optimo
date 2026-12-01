@@ -27,7 +27,16 @@ class ServicioCacheShizuku implements ServicioCache {
   Future<bool> pedirPermiso() async => await canalShizuku.invokeMethod<bool>('pedirPermiso') ?? false;
 
   @override
-  Future<bool> borrarTodo() async => await canalShizuku.invokeMethod<bool>('borrarCaches') ?? false;
+  Future<bool> borrarTodo() async => (await ejecutar(ComandoShizuku.borrarCaches)).ok;
+
+  @override
+  Future<ResultadoComando> ejecutar(ComandoShizuku comando) async {
+    final m = await canalShizuku.invokeMapMethod<String, Object?>('ejecutar', {'comando': comando.name}) ?? const {};
+    return ResultadoComando(
+      ok: m['ok'] == true,
+      duracion: Duration(milliseconds: (m['ms'] as num?)?.toInt() ?? 0),
+    );
+  }
 
   @override
   Future<void> abrirShizuku({required bool instalado}) async {

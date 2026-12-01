@@ -26,6 +26,7 @@ class DispositivoHandler(private val ctx: Context) : MethodChannel.MethodCallHan
                 "memoria" -> result.success(memoria())
                 "bateria" -> result.success(bateria())
                 "info" -> result.success(info())
+                "hardware" -> result.success(hardware())
                 else -> result.notImplemented()
             }
         } catch (e: Exception) {
@@ -100,6 +101,40 @@ class DispositivoHandler(private val ctx: Context) : MethodChannel.MethodCallHan
             "voltaje" to i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0),
             "tecnologia" to i.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY),
             "ciclos" to if (ciclos >= 0) ciclos else null,
+        )
+    }
+
+    /** Datos del hardware para el mantenimiento completo (solo lectura). */
+    private fun hardware(): Map<String, Any?> {
+        val nucleos = Runtime.getRuntime().availableProcessors()
+        val frecuencias = (0 until nucleos).mapNotNull { i ->
+            try {
+                java.io.File("/sys/devices/system/cpu/cpu$i/cpufreq/cpuinfo_max_freq").readText().trim().toLong() / 1000
+            } catch (e: Exception) {
+                null
+            }
+        }
+        val chip = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}".trim()
+        } else {
+            Build.HARDWARE
+        }
+        val sensores = try {
+            val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager
+            sm.getSensorList(android.hardware.Sensor.TYPE_ALL).map { it.name }.distinct()
+        } catch (e: Exception) {
+            emptyList()
+        }
+        val dm = ctx.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        val refresco = dm.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate?.toDouble() ?: 0.0
+        return mapOf(
+            "nucleos" to nucleos,
+            "frecuenciasMhz" to frecuencias,
+            "chip" to chip,
+            "kernel" to (System.getProperty("os.version") ?: ""),
+            "sensores" to sensores,
+            "refrescoHz" to refresco,
+            "abis" to Build.SUPPORTED_ABIS.toList(),
         )
     }
 

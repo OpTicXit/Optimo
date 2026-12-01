@@ -39,6 +39,20 @@ class ServicioDispositivoCanal implements ServicioDispositivo {
   }
 
   @override
+  Future<Hardware> hardware() async {
+    final m = await canalDispositivo.invokeMapMethod<String, Object?>('hardware') ?? {};
+    return Hardware(
+      nucleos: _i(m['nucleos']),
+      frecuenciasMhz: [for (final f in (m['frecuenciasMhz'] as List<Object?>? ?? const [])) (f! as num).toInt()],
+      chip: m['chip'] as String? ?? '',
+      kernel: m['kernel'] as String? ?? '',
+      sensores: [for (final x in (m['sensores'] as List<Object?>? ?? const [])) x! as String],
+      refrescoHz: (m['refrescoHz'] as num?)?.toDouble() ?? 0,
+      abis: [for (final x in (m['abis'] as List<Object?>? ?? const [])) x! as String],
+    );
+  }
+
+  @override
   Future<InfoDispositivo> info() async {
     final m = await canalDispositivo.invokeMapMethod<String, Object?>('info') ?? {};
     return InfoDispositivo(

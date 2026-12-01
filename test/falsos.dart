@@ -10,10 +10,22 @@ const gb = 1024 * 1024 * 1024, mb = 1024 * 1024;
 class DispositivoFalso implements ServicioDispositivo {
   DispositivoFalso({this.sdk = 35});
   final int sdk;
+  int ramDisponible = 3 * gb;
+  @override
+  Future<Hardware> hardware() async => const Hardware(
+        nucleos: 8,
+        frecuenciasMhz: [2050, 2050, 2050, 2050, 2350, 2350, 2350, 3000],
+        chip: 'Google Tensor G3',
+        kernel: '6.1.75',
+        sensores: ['Acelerómetro', 'Giroscopio', 'Proximidad', 'Luz ambiental', 'Huella'],
+        refrescoHz: 120,
+        abis: ['arm64-v8a'],
+      );
+
   @override
   Future<Almacenamiento> almacenamiento() async => const Almacenamiento(total: 128 * gb, libre: 32 * gb);
   @override
-  Future<Memoria> memoria() async => const Memoria(total: 8 * gb, disponible: 3 * gb, baja: false);
+  Future<Memoria> memoria() async => Memoria(total: 8 * gb, disponible: ramDisponible, baja: false);
   @override
   Future<Bateria> bateria() async => const Bateria(
         nivel: 76,
@@ -216,6 +228,29 @@ class RevisionFalsa implements ServicioRevision {
 class CacheFalsa implements ServicioCache {
   CacheFalsa(this.apps, {this.estadoInicial = const EstadoShizuku(instalado: true, activo: true, permitido: true)});
   final AppsFalso apps;
+  DispositivoFalso? dispositivo;
+  RevisionFalsa? revision;
+  final ejecutados = <ComandoShizuku>[];
+
+  @override
+  Future<ResultadoComando> ejecutar(ComandoShizuku c) async {
+    if (!estadoInicial.permitido) return const ResultadoComando(ok: false, duracion: Duration.zero);
+    ejecutados.add(c);
+    switch (c) {
+      case ComandoShizuku.borrarCaches:
+        apps.cacheActual = 0;
+      case ComandoShizuku.cerrarSegundoPlano:
+        dispositivo?.ramDisponible += 1024 * mb;
+      case ComandoShizuku.animaciones05:
+        revision?.escala = 0.5;
+      case ComandoShizuku.animaciones1:
+        revision?.escala = 1;
+      case ComandoShizuku.optimizarApps || ComandoShizuku.concederAjustes:
+        break;
+    }
+    return const ResultadoComando(ok: true, duracion: Duration(seconds: 2));
+  }
+
   EstadoShizuku estadoInicial;
   var abierto = false;
   @override
