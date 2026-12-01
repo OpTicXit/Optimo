@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/tema.dart';
+import '../../domain/entidades.dart';
 import '../../domain/servicios.dart';
 import '../providers.dart';
 
@@ -86,6 +87,17 @@ class _ModoAvanzadoPageState extends ConsumerState<ModoAvanzadoPage> with Widget
               '0,5x hace que cada transición dure la mitad. "Sin animación" es lo más rápido, pero algunas pantallas '
               'cambian de golpe. Puedes volver a 1x en cualquier momento.',
               style: t.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 24),
+          ],
+          if (!activo && (ref.watch(shizukuProvider).value?.permitido ?? false)) ...[
+            FilledButton.icon(
+              onPressed: () async {
+                await ref.read(servicioCacheProvider).ejecutar(ComandoShizuku.concederAjustes);
+                ref.invalidate(estadoSistemaProvider);
+              },
+              icon: const Icon(Icons.bolt),
+              label: const Text('Activar con Shizuku (sin computadora)'),
             ),
             const SizedBox(height: 24),
           ],

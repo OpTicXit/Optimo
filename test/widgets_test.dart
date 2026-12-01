@@ -39,13 +39,17 @@ Future<Montaje> montar(
   tester.view.devicePixelRatio = 2.6;
   addTearDown(tester.view.reset);
   final appsF = apps ?? AppsFalso();
+  final dispF = DispositivoFalso(sdk: sdk);
   final m = Montaje(medios ?? MediosFalso(), appsF, permisos ?? PermisosFalso(), HistorialEnMemoria(),
       revision ?? RevisionFalsa(), CacheFalsa(appsF, estadoInicial: shizuku ?? const EstadoShizuku(instalado: false, activo: false, permitido: false)),
       actualizaciones ?? ActualizacionesFalsas());
   final repoAjustes = AjustesEnMemoria(ajustes);
+  m.cache
+    ..dispositivo = dispF
+    ..revision = m.revision;
   await tester.pumpWidget(ProviderScope(
     overrides: [
-      servicioDispositivoProvider.overrideWithValue(DispositivoFalso(sdk: sdk)),
+      servicioDispositivoProvider.overrideWithValue(dispF),
       servicioMediosProvider.overrideWithValue(m.medios),
       servicioAppsProvider.overrideWithValue(m.apps),
       servicioPermisosProvider.overrideWithValue(m.permisos),
@@ -82,6 +86,9 @@ Future<void> irA(WidgetTester tester, String pestana) async {
 
 Future<void> abrirHerramienta(WidgetTester tester, String nombre) async {
   await irA(tester, 'Limpiar');
+  await tester.dragUntilVisible(find.text(nombre), find.byType(Scrollable).last, const Offset(0, -200));
+  await tester.ensureVisible(find.text(nombre));
+  await tester.pumpAndSettle();
   await tester.tap(find.text(nombre));
   await tester.pumpAndSettle();
 }
@@ -392,5 +399,43 @@ void main() {
     await tester.tap(find.text('Hay una versión nueva de Optimo'));
     await tester.pumpAndSettle();
     expect(m.actualizaciones.actualizada, 1);
+  });
+
+  testWidgets('mantenimiento completo: analiza, aplica lo recomendado y muestra el antes y el después', (tester) async {
+    final m = await montar(
+      tester,
+      apps: AppsFalso(acceso: true),
+      shizuku: const EstadoShizuku(instalado: true, activo: true, permitido: true),
+    );
+    await tester.tap(find.text('Mantenimiento completo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Iniciar análisis completo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Resultado del análisis'), findsOneWidget);
+    expect(find.textContaining('Google Tensor G3'), findsOneWidget);
+    // caché, animaciones y optimizar; cerrar apps no se marca
+    await verYTocar(tester, find.text('Aplicar 3 ajustes'));
+    expect(find.text('Mantenimiento terminado'), findsOneWidget);
+    expect(m.cache.ejecutados, [ComandoShizuku.borrarCaches, ComandoShizuku.animaciones05, ComandoShizuku.optimizarApps]);
+    expect(find.text('−600 MB'), findsOneWidget);
+    expect(m.historial.todos().single.origen, OrigenLimpieza.cache);
+  });
+
+  testWidgets('mantenimiento sin Shizuku: los ajustes que lo necesitan quedan desactivados', (tester) async {
+    await montar(tester, apps: AppsFalso(acceso: true));
+    await tester.tap(find.text('Mantenimiento completo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Iniciar análisis completo'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.text('Elige al menos un ajuste'), find.byType(Scrollable).last, const Offset(0, -250));
+    expect(find.text('Configurar Shizuku para activar más ajustes'), findsOneWidget);
+  });
+
+  testWidgets('cerrar apps en segundo plano muestra la RAM antes y después con la advertencia', (tester) async {
+    final m = await montar(tester, shizuku: const EstadoShizuku(instalado: true, activo: true, permitido: true));
+    await verYTocar(tester, find.text('Cerrar apps en segundo plano'));
+    expect(m.cache.ejecutados, [ComandoShizuku.cerrarSegundoPlano]);
+    expect(find.textContaining('3,0 GB → 4,0 GB'), findsOneWidget);
+    expect(find.textContaining('no hace el teléfono más rápido'), findsWidgets);
   });
 }

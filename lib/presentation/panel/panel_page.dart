@@ -12,6 +12,9 @@ import '../comun/tarjeta.dart';
 import '../limpiar/categorias_page.dart';
 import '../providers.dart';
 import '../novedades/novedades_page.dart';
+import '../apps/cache_page.dart';
+import '../mantenimiento/mantenimiento_notifier.dart';
+import '../mantenimiento/mantenimiento_page.dart';
 import '../revision/revision_page.dart';
 
 /// Panel: almacenamiento, batería, RAM (informativa) y datos del equipo.
@@ -83,6 +86,22 @@ class _PanelPageState extends ConsumerState<PanelPage> {
               ),
               const SizedBox(height: 12),
             ],
+            Entrada(
+              indice: 0,
+              child: Card(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  leading: const Icon(Icons.build_circle, size: 36),
+                  title: const Text('Mantenimiento completo', style: TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: const Text('Analiza todo el teléfono y aplica lo recomendado'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const MantenimientoPage())),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             const Entrada(indice: 0, child: TarjetaRevision()),
             const SizedBox(height: 12),
             const Entrada(indice: 1, child: _TarjetaAlmacenamiento()),
@@ -290,10 +309,12 @@ class _TarjetaMemoria extends ConsumerWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                'Solo informativo. Android administra la RAM por su cuenta y tenerla ocupada es normal: '
-                'cerrar apps a la fuerza no hace el teléfono más rápido. Por eso Optimo no ofrece "liberar RAM".',
+                'Android administra la RAM por su cuenta y tenerla ocupada es normal. Cerrar las apps en segundo plano '
+                'libera RAM un momento, pero Android las vuelve a abrir cuando las necesita: no hace el teléfono más rápido.',
                 style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
               ),
+              const SizedBox(height: 8),
+              const _BotonCerrarApps(),
             ],
           ),
         AsyncError() => const Text('No se pudo leer la memoria.'),
@@ -322,6 +343,56 @@ class _TarjetaDispositivo extends ConsumerWidget {
         AsyncError() => const Text('No se pudo leer la información del equipo.'),
         _ => const LinearProgressIndicator(),
       },
+    );
+  }
+}
+
+/// Cerrar apps en segundo plano con Shizuku, mostrando la RAM medida antes y después.
+class _BotonCerrarApps extends ConsumerStatefulWidget {
+  const _BotonCerrarApps();
+
+  @override
+  ConsumerState<_BotonCerrarApps> createState() => _BotonCerrarAppsState();
+}
+
+class _BotonCerrarAppsState extends ConsumerState<_BotonCerrarApps> {
+  bool _trabajando = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final permitido = ref.watch(shizukuProvider).value?.permitido ?? false;
+    if (!permitido) {
+      return TextButton.icon(
+        onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CachePage())),
+        icon: const Icon(Icons.extension_outlined),
+        label: const Text('Cerrar apps en segundo plano (requiere Shizuku)'),
+      );
+    }
+    return OutlinedButton.icon(
+      onPressed: _trabajando
+          ? null
+          : () async {
+              setState(() => _trabajando = true);
+              final (antes, despues, ok) = await cerrarSegundoPlano(ref);
+              if (!mounted) return;
+              setState(() => _trabajando = false);
+              await showDialog<void>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: Text(ok ? 'Apps en segundo plano cerradas' : 'No se pudo completar'),
+                  content: Text(ok
+                      ? 'RAM disponible: ${fmtBytes(antes)} → ${fmtBytes(despues)}.\n\n'
+                          'Android volverá a abrir las apps que necesite, así que la RAM se ocupará de nuevo. '
+                          'Esto no hace el teléfono más rápido; sirve si una app se quedó trabada.'
+                      : 'Shizuku no pudo ejecutar el comando. Revisa que siga activo.'),
+                  actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Entendido'))],
+                ),
+              );
+            },
+      icon: _trabajando
+          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+          : const Icon(Icons.layers_clear_outlined),
+      label: const Text('Cerrar apps en segundo plano'),
     );
   }
 }

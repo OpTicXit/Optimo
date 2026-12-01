@@ -66,9 +66,16 @@ class Dato extends StatelessWidget {
     final t = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(children: [
-        Expanded(child: Text(etiqueta, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant))),
-        Text(valor, style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(etiqueta, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            valor,
+            textAlign: TextAlign.end,
+            style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ),
       ]),
     );
   }

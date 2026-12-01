@@ -18,6 +18,7 @@ import 'package:optimo/presentation/limpiar/duplicados_page.dart';
 import 'package:optimo/presentation/limpiar/grandes_page.dart';
 import 'package:optimo/presentation/limpiar/meses_page.dart';
 import 'package:optimo/presentation/providers.dart';
+import 'package:optimo/presentation/mantenimiento/mantenimiento_page.dart';
 import 'package:optimo/presentation/revision/revision_page.dart';
 
 const _gb = 1024 * 1024 * 1024, _mb = 1024 * 1024;
@@ -251,6 +252,7 @@ void main() {
     'categorias' => const CategoriasPage(),
     'capturas' => const MesesPage.capturas(),
     'revision' => const RevisionPage(),
+    'mantenimiento' => const MantenimientoPage(),
     _ => null,
   };
   if (ruta != null) {

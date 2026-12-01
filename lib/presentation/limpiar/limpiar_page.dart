@@ -7,6 +7,7 @@ import 'categorias_page.dart';
 import 'duplicados_page.dart';
 import 'grandes_page.dart';
 import 'meses_page.dart';
+import '../mantenimiento/mantenimiento_page.dart';
 
 class _Herramienta {
   const _Herramienta(this.icono, this.titulo, this.descripcion, this.pagina);
@@ -24,6 +25,8 @@ class LimpiarPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final a = ref.watch(ajustesProvider);
     final herramientas = [
+      const _Herramienta(Icons.build_circle_outlined, 'Mantenimiento completo',
+          'Analiza todo el teléfono, aplica lo recomendado y mide el antes y el después.', MantenimientoPage()),
       const _Herramienta(Icons.donut_large, 'Almacenamiento por categorías',
           'Cuánto ocupan tus fotos, videos, audio, documentos y descargas.', CategoriasPage()),
       _Herramienta(Icons.file_present_outlined, 'Archivos grandes',
