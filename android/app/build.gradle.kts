@@ -17,7 +17,7 @@ if (tieneFirma) {
 
 android {
     namespace = "com.opticxit.optimo"
-    compileSdk = 36
+    compileSdk = 37 // lo exige permission_handler; targetSdk sigue en 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
