@@ -13,5 +13,6 @@ con `tools/main_capturas.dart`; las miniaturas de fotos son degradados de demost
 | 6 | `07-categorias.png` | Distribución por categorías | «En qué se va tu espacio» |
 | 7 | `02-limpiar.png` | Herramientas de limpieza | «Tú decides qué borrar» |
 | 8 | `08-modo-oscuro.png` | Panel en tema oscuro | «Tema claro y oscuro» |
+| 9 | `09-revision.png` | Revisión del teléfono | «Recomendaciones que sí se notan» |
 
 Para la ficha real se recomienda reemplazar al menos la captura 3 con una tomada en un teléfono con fotos propias.

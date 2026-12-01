@@ -18,9 +18,9 @@ Sin "boost" de RAM, sin "enfriar la CPU", sin alertas falsas de virus y sin perm
 
 **Google Play:** próximamente.
 
-| Panel | Archivos grandes | Duplicadas | Uso de apps |
+| Panel | Revisión | Duplicadas | Uso de apps |
 |---|---|---|---|
-| <img src="store/capturas/01-panel.png" width="200"> | <img src="store/capturas/03-archivos-grandes.png" width="200"> | <img src="store/capturas/04-duplicadas.png" width="200"> | <img src="store/capturas/05-uso-de-apps.png" width="200"> |
+| <img src="store/capturas/01-panel.png" width="200"> | <img src="store/capturas/09-revision.png" width="200"> | <img src="store/capturas/04-duplicadas.png" width="200"> | <img src="store/capturas/05-uso-de-apps.png" width="200"> |
 
 ## Funciones
 
@@ -99,6 +99,7 @@ Las capturas de la tienda se regeneran con `tools/capturas.sh`.
 
 - **CI:** `flutter analyze`, `flutter test` y compilación del AAB en cada push.
 - **Release:** en cada tag `v*` compila el APK y el AAB firmados (secretos `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) y los publica como Release.
+- **APK de prueba** (`.github/workflows/prueba.yml`): se lanza a mano en *Actions → APK de prueba → Run workflow* y publica un APK en *Releases* como *pre-release* para instalarlo en el teléfono. Usa la clave de subida si los secretos existen; si no, la de depuración.
 
 ---
 © 2026 Miguel Ángel Martínez
