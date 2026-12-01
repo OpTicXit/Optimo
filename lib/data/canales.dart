@@ -139,6 +139,10 @@ class ServicioAppsCanal implements ServicioApps {
   Future<void> abrirInfoApp(String paquete) => canalAcciones.invokeMethod('abrirInfoApp', {'paquete': paquete});
 
   @override
+  Future<bool> desinstalar(String paquete) async =>
+      await canalAcciones.invokeMethod<bool>('desinstalar', {'paquete': paquete}) ?? false;
+
+  @override
   Future<List<UsoApp>> uso(DateTime desde) async {
     final l = await canalApps.invokeListMethod<Object?>('uso', {'desde': desde.millisecondsSinceEpoch}) ?? [];
     return [

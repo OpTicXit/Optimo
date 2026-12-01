@@ -1,11 +1,16 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'data/almacen_local.dart';
 import 'data/analisis_isolate.dart';
+import 'data/cache_y_actualizaciones.dart';
 import 'data/canales.dart';
 import 'data/permisos.dart';
+import 'domain/logica/novedades.dart';
 import 'presentation/providers.dart';
 
 Future<void> main() async {
@@ -20,6 +25,12 @@ Future<void> main() async {
       servicioPermisosProvider.overrideWithValue(ServicioPermisosReal(() async => (await dispositivo.info()).sdk)),
       ejecutorAnalisisProvider.overrideWithValue(EjecutorAnalisisIsolate()),
       servicioRevisionProvider.overrideWithValue(ServicioRevisionCanal()),
+      servicioCacheProvider.overrideWithValue(ServicioCacheShizuku()),
+      servicioActualizacionesProvider.overrideWithValue(ServicioActualizacionesReal()),
+      novedadesProvider.overrideWith((ref) async => [
+            for (final j in jsonDecode(await rootBundle.loadString('assets/novedades.json')) as List<Object?>)
+              Novedad.fromJson(j! as Map<String, Object?>),
+          ]),
       repoHistorialProvider.overrideWithValue(almacen.historial),
       repoAjustesProvider.overrideWithValue(almacen.ajustes),
     ],
