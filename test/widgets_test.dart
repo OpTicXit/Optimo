@@ -409,10 +409,13 @@ void main() {
     );
     await tester.tap(find.text('Mantenimiento completo'));
     await tester.pumpAndSettle();
+    m.apps.llamadasUso = 0;
     await tester.tap(find.text('Iniciar análisis completo'));
     await tester.pumpAndSettle();
     expect(find.text('Resultado del análisis'), findsOneWidget);
     expect(find.textContaining('Google Tensor G3'), findsOneWidget);
+    // el escaneo pesado de apps (íconos y tamaños) se hace una sola vez en todo el análisis
+    expect(m.apps.llamadasUso, 1);
     // caché, animaciones y optimizar; cerrar apps no se marca
     await verYTocar(tester, find.text('Aplicar 3 ajustes'));
     expect(find.text('Mantenimiento terminado'), findsOneWidget);

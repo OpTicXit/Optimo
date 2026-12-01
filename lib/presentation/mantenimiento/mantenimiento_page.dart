@@ -76,8 +76,6 @@ class _Analizando extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final siguiente = EtapaAnalisis.values.where((e) => !hechas.contains(e)).firstOrNull;
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -90,9 +88,7 @@ class _Analizando extends StatelessWidget {
               duration: const Duration(milliseconds: 250),
               child: hechas.contains(e)
                   ? const Icon(Icons.check_circle, color: Paleta.menta, key: ValueKey('ok'))
-                  : e == siguiente
-                      ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3))
-                      : Icon(Icons.radio_button_unchecked, color: t.colorScheme.outline, key: const ValueKey('no')),
+                  : const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3)),
             ),
             title: Text(nombresEtapa[e]!),
           ),

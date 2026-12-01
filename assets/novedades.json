@@ -4,6 +4,7 @@
     "fecha": "2026-12-02",
     "cambios": [
       "Mantenimiento completo: analiza hardware, batería, almacenamiento, sistema, apps y archivos, aplica los ajustes que elijas y mide el antes y el después.",
+      "Más rápido: el análisis completo y la revisión revisan las apps en paralelo y una sola vez.",
       "Con Shizuku: optimizar las apps (compilación ART), borrar cachés, animaciones a 0,5x y cerrar apps en segundo plano.",
       "Modo avanzado: ahora se activa con un toque desde Shizuku, sin computadora.",
       "Arreglado: textos largos en las tarjetas ya no se salen de la pantalla."

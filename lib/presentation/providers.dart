@@ -225,18 +225,14 @@ final estadoSistemaProvider = FutureProvider<EstadoSistema>((ref) => ref.watch(s
 
 /// Ejecuta la revisión completa. Se recalcula al invalidar (botón "Revisar de nuevo").
 final revisionProvider = FutureProvider<ResultadoRevision>((ref) async {
-  final alm = await ref.watch(almacenamientoProvider.future);
-  final sistema = await ref.watch(estadoSistemaProvider.future);
-  Bateria? bat;
-  try {
-    bat = await ref.watch(bateriaProvider.future);
-  } catch (_) {
-    bat = null;
-  }
-  List<UsoApp>? apps;
-  if (await ref.watch(accesoUsoProvider.future)) {
-    apps = await ref.watch(servicioAppsProvider).uso(DateTime.now().subtract(const Duration(days: 30)));
-  }
+  // Todas las lecturas a la vez: no dependen entre sí.
+  Future<T?> opcional<T>(Future<T> f) => f.then<T?>((v) => v).catchError((Object _) => null);
+  final (alm, sistema, bat, apps) = await (
+    ref.watch(almacenamientoProvider.future),
+    ref.watch(estadoSistemaProvider.future),
+    opcional(ref.watch(bateriaProvider.future)),
+    ref.watch(accesoUsoProvider.future).then((acceso) async => acceso ? await ref.watch(apps30DiasProvider.future) : null),
+  ).wait;
   return revisar(
     almacenamiento: alm,
     bateria: bat,

@@ -16,6 +16,9 @@ import android.os.Process
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 /**
  * Tiempo de pantalla (UsageStatsManager) y tamaño (StorageStatsManager) de cada app.
@@ -26,6 +29,8 @@ import java.io.ByteArrayOutputStream
  * cierra apps: solo abre la página de información de la app en Ajustes.
  */
 class AppsHandler(private val ctx: Context) : MethodChannel.MethodCallHandler {
+    /** Íconos ya dibujados (no cambian mientras la app está abierta). */
+    private val iconos = ConcurrentHashMap<String, ByteArray>()
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         try {
@@ -66,40 +71,47 @@ class AppsHandler(private val ctx: Context) : MethodChannel.MethodCallHandler {
         val conIcono = pm.queryIntentActivities(lanzador, 0).map { it.activityInfo.packageName }.toSet()
         val paquetes = conIcono + estadisticas.filterValues { it.totalTimeInForeground > 0 }.keys
 
-        val out = mutableListOf<Map<String, Any?>>()
-        for (p in paquetes) {
-            val ai: ApplicationInfo = try {
-                pm.getApplicationInfo(p, 0)
-            } catch (e: PackageManager.NameNotFoundException) {
-                continue // no visible para Optimo (sin QUERY_ALL_PACKAGES)
+        // Cada app se procesa en paralelo (íconos y tamaños son consultas independientes al sistema).
+        val ssm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.getSystemService(StorageStatsManager::class.java) else null
+        val hilos = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(2, 6))
+        try {
+            val tareas = paquetes.map { p ->
+                hilos.submit(Callable<Map<String, Any?>?> {
+                    val ai: ApplicationInfo = try {
+                        pm.getApplicationInfo(p, 0)
+                    } catch (e: PackageManager.NameNotFoundException) {
+                        return@Callable null // no visible para Optimo (sin QUERY_ALL_PACKAGES)
+                    }
+                    val est = estadisticas[p]
+                    val fila = mutableMapOf<String, Any?>(
+                        "paquete" to p,
+                        "nombre" to pm.getApplicationLabel(ai).toString(),
+                        "tiempo" to (est?.totalTimeInForeground ?: 0L),
+                        "ultimoUso" to (est?.lastTimeUsed ?: 0L),
+                        "icono" to iconos.getOrPut(p) { icono(pm.getApplicationIcon(ai)) ?: ByteArray(0) }.takeIf { it.isNotEmpty() },
+                        "sistema" to ((ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0),
+                    )
+                    if (ssm != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        try {
+                            val s = ssm.queryStatsForPackage(ai.storageUuid, p, Process.myUserHandle())
+                            fila["bytesApp"] = s.appBytes
+                            fila["bytesDatos"] = s.dataBytes
+                            fila["bytesCache"] = s.cacheBytes
+                        } catch (e: Exception) {
+                            // sin tamaño para esta app
+                        }
+                    }
+                    fila
+                })
             }
-            val est = estadisticas[p]
-            val fila = mutableMapOf<String, Any?>(
-                "paquete" to p,
-                "nombre" to pm.getApplicationLabel(ai).toString(),
-                "tiempo" to (est?.totalTimeInForeground ?: 0L),
-                "ultimoUso" to (est?.lastTimeUsed ?: 0L),
-                "icono" to icono(pm.getApplicationIcon(ai)),
-                "sistema" to ((ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0),
-            )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                try {
-                    val ssm = ctx.getSystemService(StorageStatsManager::class.java)
-                    val s = ssm.queryStatsForPackage(ai.storageUuid, p, Process.myUserHandle())
-                    fila["bytesApp"] = s.appBytes
-                    fila["bytesDatos"] = s.dataBytes
-                    fila["bytesCache"] = s.cacheBytes
-                } catch (e: Exception) {
-                    // sin tamaño para esta app
-                }
-            }
-            out += fila
+            return tareas.mapNotNull { it.get() }
+        } finally {
+            hilos.shutdown()
         }
-        return out
     }
 
     private fun icono(d: Drawable): ByteArray? = try {
-        val lado = 96
+        val lado = 72
         val bmp = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
         val lienzo = Canvas(bmp)
         d.setBounds(0, 0, lado, lado)

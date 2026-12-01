@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entidades.dart';
@@ -118,29 +120,41 @@ class MantenimientoNotifier extends Notifier<EstadoMantenimiento> {
     ]) {
       ref.invalidate(p);
     }
-    final hardware = await _intentar(disp.hardware);
-    final info = await _intentar(() => ref.read(infoProvider.future));
-    final memoria = await _intentar(() => ref.read(memoriaProvider.future));
-    _marcar(EtapaAnalisis.hardware);
-    final bateria = await _intentar(() => ref.read(bateriaProvider.future));
-    _marcar(EtapaAnalisis.bateria);
-    final alm = await ref.read(almacenamientoProvider.future);
-    final apps = await _intentar(() => ref.read(apps30DiasProvider.future)) ?? const <UsoApp>[];
-    _marcar(EtapaAnalisis.almacenamiento);
-    final sistema = await ref.read(estadoSistemaProvider.future);
-    final shizuku = await _intentar(() => ref.read(shizukuProvider.future)) ??
-        const EstadoShizuku(instalado: false, activo: false, permitido: false);
-    _marcar(EtapaAnalisis.sistema);
-    final revision = await ref.read(revisionProvider.future);
-    _marcar(EtapaAnalisis.apps);
-    final permiso = await _intentar(() => ref.read(permisoMediosProvider.future));
-    List<ArchivoMedio>? grandes;
-    int? capturas;
-    if (permiso == EstadoPermiso.concedido || permiso == EstadoPermiso.parcial) {
-      grandes = await _intentar(() => ref.read(grandesProvider.future));
-      capturas = (await _intentar(() => ref.read(capturasProvider.future)))?.fold<int>(0, (s, g) => s + g.archivos.length);
-    }
-    _marcar(EtapaAnalisis.archivos);
+    // Todo arranca a la vez; cada etapa se marca apenas terminan sus lecturas.
+    Future<T> marcar<T>(EtapaAnalisis e, Future<T> f) => f.whenComplete(() => _marcar(e));
+    final hwF = _intentar(disp.hardware);
+    final infoF = _intentar(() => ref.read(infoProvider.future));
+    final memF = _intentar(() => ref.read(memoriaProvider.future));
+    final batF = _intentar(() => ref.read(bateriaProvider.future));
+    final almF = ref.read(almacenamientoProvider.future);
+    final appsF = _intentar(() => ref.read(apps30DiasProvider.future));
+    final sisF = ref.read(estadoSistemaProvider.future);
+    final shizF = _intentar(() => ref.read(shizukuProvider.future));
+    final revF = ref.read(revisionProvider.future);
+    final archivosF = _intentar(() => ref.read(permisoMediosProvider.future)).then((permiso) async {
+      if (permiso != EstadoPermiso.concedido && permiso != EstadoPermiso.parcial) return (null, null);
+      final (g, c) = await (
+        _intentar(() => ref.read(grandesProvider.future)),
+        _intentar(() => ref.read(capturasProvider.future)),
+      ).wait;
+      return (g, c?.fold<int>(0, (s, x) => s + x.archivos.length));
+    });
+    unawaited(marcar(EtapaAnalisis.hardware, Future.wait([hwF, infoF, memF])));
+    unawaited(marcar(EtapaAnalisis.bateria, batF));
+    unawaited(marcar(EtapaAnalisis.almacenamiento, Future.wait([almF, appsF])));
+    unawaited(marcar(EtapaAnalisis.sistema, Future.wait([sisF, shizF])));
+    unawaited(marcar(EtapaAnalisis.apps, revF));
+    unawaited(marcar(EtapaAnalisis.archivos, archivosF));
+    final hardware = await hwF;
+    final info = await infoF;
+    final memoria = await memF;
+    final bateria = await batF;
+    final alm = await almF;
+    final apps = await appsF ?? const <UsoApp>[];
+    final sistema = await sisF;
+    final shizuku = await shizF ?? const EstadoShizuku(instalado: false, activo: false, permitido: false);
+    final revision = await revF;
+    final (grandes, capturas) = await archivosF;
     final cache = _cache(apps);
     state = MantPlan(Analisis(
       hardware: hardware,

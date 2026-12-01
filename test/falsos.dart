@@ -127,8 +127,14 @@ class AppsFalso implements ServicioApps {
     desinstaladas.add(paquete);
     return true;
   }
+  var llamadasUso = 0;
   @override
-  Future<List<UsoApp>> uso(DateTime desde) async => [
+  Future<List<UsoApp>> uso(DateTime desde) async {
+    llamadasUso++;
+    return _uso();
+  }
+
+  List<UsoApp> _uso() => [
         for (final a in const [
           UsoApp(paquete: 'com.ejemplo.chat', nombre: 'Chat', tiempoPrimerPlanoMs: 95 * 60000, bytesApp: 200 * mb,
               bytesCache: cache),
