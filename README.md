@@ -24,6 +24,8 @@ Sin "boost" de RAM, sin "enfriar la CPU", sin alertas falsas de virus y sin perm
 
 ## Funciones
 
+- **Mantenimiento completo:** analiza hardware (procesador, núcleos y frecuencias, pantalla, sensores), batería, almacenamiento, sistema, apps y archivos; propone un plan, aplica lo elegido y muestra el **antes y el después medido**.
+- **Shizuku (opcional):** lista cerrada de comandos de ADB: `pm trim-caches`, `cmd package bg-dexopt-job` (compilación ART), escalas de animación, `am kill-all` (cerrar apps en segundo plano, con advertencia de que no acelera) y activar el modo avanzado sin PC.
 - **Revisión del teléfono:** puntuación de salud con reglas medibles (espacio libre, estado térmico, ahorro de batería, escala de animaciones, fondo animado, parche de seguridad, días encendido, apps sin uso en 30 días y cachés grandes). Cada recomendación abre el ajuste exacto del sistema.
 - **Modo avanzado (ADB):** con `WRITE_SECURE_SETTINGS` concedido desde una PC, cambia las escalas de animación (0x, 0,5x o 1x) desde la app y permite deshacerlo.
 - **Apps sin usar y caché:** selección múltiple para desinstalar (diálogo del sistema por cada app) y borrado de la caché de todas las apps con **Shizuku** (`pm trim-caches`) o app por app con una guía. Optimo mide lo liberado.
@@ -43,7 +45,7 @@ Sin "boost" de RAM, sin "enfriar la CPU", sin alertas falsas de virus y sin perm
 |---|---|
 | Sin `MANAGE_EXTERNAL_STORAGE` | Solo `READ_MEDIA_*` (Android 13+) o `READ_EXTERNAL_STORAGE` (≤ 12). En Android 11+ los documentos de otras apps se marcan como "vista parcial". |
 | Sin `QUERY_ALL_PACKAGES` | `<queries>` con `MAIN/LAUNCHER`: solo apps con ícono. |
-| Comportamiento engañoso | Sin "boost", sin cerrar procesos, sin alertas de urgencia. Una prueba revisa que no aparezcan esos textos. |
+| Comportamiento engañoso | Sin "boost" ni alertas de urgencia. Cerrar apps en segundo plano es opcional (Shizuku), muestra la RAM medida y advierte que no hace el teléfono más rápido. Una prueba revisa que no aparezcan textos engañosos. |
 | Permisos explicados | Pantallas que explican el permiso de medios y el acceso de uso antes de pedirlos. |
 | Borrado | Siempre con el diálogo del sistema (Android 11+) o con confirmación propia (Android 7-10). |
 | Ajustes del sistema | No toca archivos del sistema (Android no lo permite sin root). Solo escribe las escalas de animación y únicamente si el usuario concede el permiso por ADB. |

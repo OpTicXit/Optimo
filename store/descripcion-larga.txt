@@ -2,6 +2,11 @@ Optimo te ayuda a liberar espacio y a entender qué pasa en tu teléfono, con da
 
 Nada de "acelerar la RAM", "enfriar la CPU" ni alertas de virus. Optimo te muestra qué ocupa espacio y tú decides qué borrar. Android siempre te pide confirmar antes de eliminar un archivo.
 
+MANTENIMIENTO COMPLETO
+• Analiza el hardware, la batería, el almacenamiento, el sistema, las apps y los archivos.
+• Te propone un plan y aplica solo lo que elijas: borrar cachés, animaciones más rápidas y optimizar las apps (con Shizuku).
+• Al final te muestra el antes y el después medido: espacio libre, caché, RAM y puntuación.
+
 REVISIÓN DEL TELÉFONO
 • Analiza lo que de verdad afecta la fluidez: espacio libre, temperatura, ahorro de batería, velocidad de las animaciones, fondo animado, parche de seguridad, días sin reiniciar, apps sin usar y apps con mucha caché.
 • Te da una puntuación de salud y recomendaciones concretas, con un botón que abre el ajuste exacto del sistema.

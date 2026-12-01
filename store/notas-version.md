@@ -1,5 +1,5 @@
-Novedades de la versión 1.1.0:
-• Apps sin usar: selecciónalas y desinstálalas en lote (Android confirma cada una).
-• Caché: borra la de todas las apps con Shizuku o app por app con una guía.
-• Optimo mide lo liberado y lo guarda en el historial.
-• Buscar actualizaciones y pantalla de novedades después de cada actualización.
+Novedades de la versión 1.2.0:
+• Mantenimiento completo: analiza todo el teléfono, aplica lo que elijas y mide el antes y el después.
+• Con Shizuku: optimizar apps, borrar cachés y cerrar apps en segundo plano.
+• Modo avanzado activable desde Shizuku, sin computadora.
+• Desinstalar en lote, buscar actualizaciones y novedades (1.1).

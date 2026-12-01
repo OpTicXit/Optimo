@@ -38,7 +38,12 @@ Play Console → Contenido de la app → **Permisos de fotos y videos**. Optimo 
   Es un permiso normal (no requiere formulario). El usuario confirma cada desinstalación.
 - **Shizuku** (opcional): el `ShizukuProvider` del manifiesto está protegido con `INTERACT_ACROSS_USERS_FULL` (solo lo
   puede llamar Shizuku). Optimo no pide ese permiso; el usuario instala Shizuku y autoriza a Optimo desde allí. Solo se
-  ejecuta `pm trim-caches` para borrar cachés.
+  ejecuta una lista cerrada de comandos definida en el código: `pm trim-caches` (cachés), `cmd package bg-dexopt-job`
+  (compilación ART), `settings put global *_animation_scale` (animaciones), `am kill-all` (cerrar apps en segundo plano) y
+  `pm grant ... WRITE_SECURE_SETTINGS` (modo avanzado). Nada se ejecuta sin que el usuario lo pida.
+- **Riesgo de revisión:** "cerrar apps en segundo plano" es el punto más sensible ante la política de comportamiento
+  engañoso. Está apagado por defecto, solo funciona con Shizuku, muestra la RAM medida y advierte que no acelera el teléfono.
+  Si Google lo objeta, se puede quitar sin afectar el resto.
 - **Actualizaciones:** la librería oficial de Google Play (In-App Updates) habla con Play Store; Optimo sigue sin permiso de INTERNET.
 - `PACKAGE_USAGE_STATS`: el usuario lo activa en Ajustes; la app lo explica antes en la pestaña Apps. No requiere formulario.
 - **No** usa `MANAGE_EXTERNAL_STORAGE` ni `QUERY_ALL_PACKAGES` (la lista de apps sale de las que tienen ícono en el lanzador).
