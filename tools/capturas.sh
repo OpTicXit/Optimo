@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Regenera las capturas de store/capturas con datos de ejemplo.
+# Requiere Flutter, Python 3 y Node con Playwright (npm i -g playwright && npx playwright install chromium).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+flutter build web --release --no-web-resources-cdn -t tools/main_capturas.dart -o build/capturas
+python3 -m http.server 8765 -d build/capturas >/dev/null 2>&1 &
+SERVIDOR=$!
+trap 'kill $SERVIDOR' EXIT
+sleep 1
+node tools/capturar.js http://localhost:8765 store/capturas \
+  "01-panel|tab=0|2.5" "02-limpiar|tab=1|2.5" "03-archivos-grandes|ruta=grandes|2.5" \
+  "04-duplicadas|ruta=duplicados|2.5" "05-uso-de-apps|tab=2|2.5" "06-historial|tab=3|2.5" \
+  "07-categorias|ruta=categorias|2.5" "08-modo-oscuro|tab=0&tema=oscuro|2.5"

@@ -8,12 +8,14 @@ import 'presentation/intro/intro_page.dart';
 import 'presentation/providers.dart';
 
 class OptimoApp extends ConsumerWidget {
-  const OptimoApp({super.key});
+  const OptimoApp({super.key, this.navigatorKey});
+  final GlobalKey<NavigatorState>? navigatorKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final a = ref.watch(ajustesProvider);
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'Optimo',
       debugShowCheckedModeBanner: false,
       theme: temaOptimo(Brightness.light),

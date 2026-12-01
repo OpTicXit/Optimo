@@ -1,0 +1,200 @@
+// Punto de entrada SOLO para generar capturas de pantalla (no se incluye en el AAB):
+//   flutter build web --no-web-resources-cdn -t tools/main_capturas.dart -o build/capturas
+// Parámetros: ?tab=0..3&tema=claro|oscuro&ruta=grandes|duplicados|categorias|capturas&intro=1
+import 'dart:async';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:optimo/app.dart';
+import 'package:optimo/data/almacen_local.dart';
+import 'package:optimo/domain/ajustes.dart';
+import 'package:optimo/domain/entidades.dart';
+import 'package:optimo/domain/logica/duplicados.dart';
+import 'package:optimo/domain/servicios.dart';
+import 'package:optimo/presentation/limpiar/categorias_page.dart';
+import 'package:optimo/presentation/limpiar/duplicados_page.dart';
+import 'package:optimo/presentation/limpiar/grandes_page.dart';
+import 'package:optimo/presentation/limpiar/meses_page.dart';
+import 'package:optimo/presentation/providers.dart';
+
+const _gb = 1024 * 1024 * 1024, _mb = 1024 * 1024;
+
+/// BMP de 24 bits con un degradado (para simular miniaturas).
+Uint8List _bmp(int semilla) {
+  const w = 32, h = 32;
+  final r = Random(semilla);
+  final c1 = [r.nextInt(200), 80 + r.nextInt(150), 80 + r.nextInt(170)];
+  final c2 = [r.nextInt(255), r.nextInt(255), r.nextInt(120)];
+  final fila = w * 3 + (4 - (w * 3) % 4) % 4;
+  final datos = ByteData(54 + fila * h);
+  datos
+    ..setUint8(0, 0x42)
+    ..setUint8(1, 0x4D)
+    ..setUint32(2, 54 + fila * h, Endian.little)
+    ..setUint32(10, 54, Endian.little)
+    ..setUint32(14, 40, Endian.little)
+    ..setInt32(18, w, Endian.little)
+    ..setInt32(22, h, Endian.little)
+    ..setUint16(26, 1, Endian.little)
+    ..setUint16(28, 24, Endian.little);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final t = (x + y) / (w + h);
+      final o = 54 + y * fila + x * 3;
+      for (var k = 0; k < 3; k++) {
+        datos.setUint8(o + 2 - k, (c1[k] * (1 - t) + c2[k] * t).round());
+      }
+    }
+  }
+  return datos.buffer.asUint8List();
+}
+
+ArchivoMedio _a(int id, String nombre, int tamano, TipoMedio tipo, DateTime fecha) => ArchivoMedio(
+      id: id,
+      uri: 'demo://$id',
+      nombre: nombre,
+      tamano: tamano,
+      fecha: fecha,
+      tipo: tipo,
+      ancho: 4000,
+      alto: 3000,
+    );
+
+final _fotos = [for (var i = 0; i < 12; i++) _a(500 + i, 'IMG_2026110${i % 9}.jpg', (3 + i % 4) * _mb, TipoMedio.imagen, DateTime(2026, 11, 1 + i))];
+
+class _Dispositivo implements ServicioDispositivo {
+  @override
+  Future<Almacenamiento> almacenamiento() async => const Almacenamiento(total: 128 * _gb, libre: 23 * _gb + 400 * _mb);
+  @override
+  Future<Memoria> memoria() async => const Memoria(total: 8 * _gb, disponible: 3 * _gb, baja: false);
+  @override
+  Future<Bateria> bateria() async => const Bateria(
+      nivel: 76, temperaturaC: 31.5, salud: SaludBateria.buena, estado: EstadoCarga.cargando,
+      conectado: 'usb', voltajeMv: 4123, tecnologia: 'Li-ion', ciclos: 212);
+  @override
+  Future<InfoDispositivo> info() async => const InfoDispositivo(
+      fabricante: 'Google', modelo: 'Pixel 8', android: '16', sdk: 36, abi: 'arm64-v8a', pantalla: '1080 × 2400');
+}
+
+class _Medios implements ServicioMedios {
+  @override
+  Future<List<ResumenCategoria>> categorias() async => const [
+        ResumenCategoria(categoria: Categoria.fotos, bytes: 21 * _gb, cantidad: 6240),
+        ResumenCategoria(categoria: Categoria.videos, bytes: 34 * _gb, cantidad: 312),
+        ResumenCategoria(categoria: Categoria.audio, bytes: 3 * _gb, cantidad: 845),
+        ResumenCategoria(categoria: Categoria.documentos, bytes: 180 * _mb, cantidad: 41, parcial: true),
+        ResumenCategoria(categoria: Categoria.descargas, bytes: 4 * _gb, cantidad: 96, parcial: true),
+      ];
+  @override
+  Future<List<ArchivoMedio>> archivosGrandes(int minBytes, {int limite = 300}) async => [
+        _a(1, 'VID_20250814_cumpleaños.mp4', 2 * _gb + 300 * _mb, TipoMedio.video, DateTime(2025, 8, 14)),
+        _a(2, 'VID_20260102_playa.mp4', 1 * _gb + 120 * _mb, TipoMedio.video, DateTime(2026, 1, 2)),
+        _a(3, 'Grabación de pantalla.mp4', 640 * _mb, TipoMedio.video, DateTime(2026, 10, 3)),
+        _a(4, 'Podcast episodio 42.mp3', 310 * _mb, TipoMedio.audio, DateTime(2026, 5, 20)),
+        _a(5, 'VID_20260920_concierto.mp4', 280 * _mb, TipoMedio.video, DateTime(2026, 9, 20)),
+        _a(6, 'Manual de servicio.pdf', 145 * _mb, TipoMedio.documento, DateTime(2026, 3, 11)),
+        _a(7, 'PANO_20260704.jpg', 112 * _mb, TipoMedio.imagen, DateTime(2026, 7, 4)),
+      ];
+  @override
+  Future<List<ArchivoMedio>> capturas() async => [
+        for (var i = 0; i < 9; i++) _a(100 + i, 'Screenshot_$i.png', 900 * 1024, TipoMedio.imagen, DateTime(2026, 11, 1 + i)),
+        for (var i = 0; i < 14; i++) _a(200 + i, 'Screenshot_b$i.png', 800 * 1024, TipoMedio.imagen, DateTime(2026, 10, 1 + i)),
+        for (var i = 0; i < 6; i++) _a(300 + i, 'Screenshot_c$i.png', 700 * 1024, TipoMedio.imagen, DateTime(2026, 8, 1 + i)),
+      ];
+  @override
+  Future<List<ArchivoMedio>> videosAnteriores(DateTime antesDe) async =>
+      [_a(1, 'VID_20250814_cumpleaños.mp4', 2 * _gb, TipoMedio.video, DateTime(2025, 8, 14))];
+  @override
+  Future<List<ArchivoMedio>> imagenes() async => _fotos;
+  @override
+  Future<List<int>?> miniatura(String uri, int lado) async => _bmp(uri.hashCode);
+  @override
+  Future<List<ArchivoMedio>> borrar(List<ArchivoMedio> archivos) async => archivos;
+  @override
+  Future<void> abrir(ArchivoMedio archivo) async {}
+}
+
+class _Apps implements ServicioApps {
+  @override
+  Future<bool> tieneAccesoUso() async => true;
+  @override
+  Future<void> abrirAjustesAccesoUso() async {}
+  @override
+  Future<void> abrirInfoApp(String paquete) async {}
+  @override
+  Future<List<UsoApp>> uso(DateTime desde) async => const [
+        UsoApp(paquete: 'a', nombre: 'Mensajes', tiempoPrimerPlanoMs: 96 * 60000, bytesApp: 1 * _gb + 400 * _mb),
+        UsoApp(paquete: 'b', nombre: 'Videos', tiempoPrimerPlanoMs: 71 * 60000, bytesApp: 820 * _mb),
+        UsoApp(paquete: 'c', nombre: 'Navegador', tiempoPrimerPlanoMs: 44 * 60000, bytesApp: 610 * _mb),
+        UsoApp(paquete: 'd', nombre: 'Música', tiempoPrimerPlanoMs: 32 * 60000, bytesApp: 2 * _gb),
+        UsoApp(paquete: 'e', nombre: 'Mapas', tiempoPrimerPlanoMs: 18 * 60000, bytesApp: 350 * _mb),
+        UsoApp(paquete: 'f', nombre: 'Correo', tiempoPrimerPlanoMs: 9 * 60000, bytesApp: 290 * _mb),
+        UsoApp(paquete: 'g', nombre: 'Cámara', tiempoPrimerPlanoMs: 4 * 60000, bytesApp: 120 * _mb),
+      ];
+}
+
+class _Permisos implements ServicioPermisos {
+  @override
+  Future<EstadoPermiso> estadoMedios() async => EstadoPermiso.concedido;
+  @override
+  Future<EstadoPermiso> pedirMedios() async => EstadoPermiso.concedido;
+  @override
+  Future<void> abrirAjustesApp() async {}
+}
+
+class _Ejecutor implements EjecutorAnalisis {
+  @override
+  Stream<Object> analizar(List<ArchivoMedio> imagenes, {int umbral = 6}) async* {
+    yield ResultadoDuplicados(
+      exactos: [
+        GrupoDuplicados(archivos: [_fotos[0], _fotos[1]], exacto: true, conservar: _fotos[0]),
+        GrupoDuplicados(archivos: [_fotos[2], _fotos[3], _fotos[4]], exacto: true, conservar: _fotos[2]),
+      ],
+      parecidas: [
+        GrupoDuplicados(archivos: [_fotos[5], _fotos[6], _fotos[7], _fotos[8]], exacto: false, conservar: _fotos[5]),
+      ],
+      analizadas: 6240,
+    );
+  }
+}
+
+void main() {
+  final q = Uri.base.queryParameters;
+  final ahora = DateTime.now();
+  final historial = HistorialEnMemoria([
+    RegistroLimpieza(fecha: DateTime(ahora.year, ahora.month - 3, 8), bytes: 1 * _gb, cantidad: 12, origen: OrigenLimpieza.archivosGrandes),
+    RegistroLimpieza(fecha: DateTime(ahora.year, ahora.month - 2, 15), bytes: 600 * _mb, cantidad: 140, origen: OrigenLimpieza.capturas),
+    RegistroLimpieza(fecha: DateTime(ahora.year, ahora.month - 1, 3), bytes: 2 * _gb, cantidad: 3, origen: OrigenLimpieza.videosAntiguos),
+    RegistroLimpieza(fecha: DateTime(ahora.year, ahora.month, 2), bytes: 450 * _mb, cantidad: 38, origen: OrigenLimpieza.duplicados),
+  ]);
+  final contenedor = ProviderContainer(overrides: [
+    servicioDispositivoProvider.overrideWithValue(_Dispositivo()),
+    servicioMediosProvider.overrideWithValue(_Medios()),
+    servicioAppsProvider.overrideWithValue(_Apps()),
+    servicioPermisosProvider.overrideWithValue(_Permisos()),
+    ejecutorAnalisisProvider.overrideWithValue(_Ejecutor()),
+    repoHistorialProvider.overrideWithValue(historial),
+    repoAjustesProvider.overrideWithValue(AjustesEnMemoria(Ajustes(
+      introVista: q['intro'] != '1',
+      tema: q['tema'] == 'oscuro' ? ModoTema.oscuro : ModoTema.claro,
+    ))),
+    pestanaProvider.overrideWith(() => PestanaNotifier(int.tryParse(q['tab'] ?? '0') ?? 0)),
+  ]);
+  final navegador = GlobalKey<NavigatorState>();
+  runApp(UncontrolledProviderScope(container: contenedor, child: OptimoApp(navigatorKey: navegador)));
+  final ruta = switch (q['ruta']) {
+    'grandes' => const GrandesPage(),
+    'duplicados' => const DuplicadosPage(),
+    'categorias' => const CategoriasPage(),
+    'capturas' => const MesesPage.capturas(),
+    _ => null,
+  };
+  if (ruta != null) {
+    if (q['ruta'] == 'duplicados') unawaited(contenedor.read(analisisProvider.notifier).iniciar());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      navegador.currentState?.push(PageRouteBuilder<void>(pageBuilder: (_, _, _) => ruta));
+    });
+  }
+}
