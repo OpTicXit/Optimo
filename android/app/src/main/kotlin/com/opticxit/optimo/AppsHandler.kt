@@ -37,6 +37,7 @@ class AppsHandler(private val ctx: Context) : MethodChannel.MethodCallHandler {
             when (call.method) {
                 "tieneAccesoUso" -> result.success(tieneAccesoUso())
                 "uso" -> result.success(uso((call.argument<Number>("desde") ?: 0).toLong()))
+                "juegos" -> result.success(juegos())
                 else -> result.notImplemented()
             }
         } catch (e: Exception) {
@@ -108,6 +109,26 @@ class AppsHandler(private val ctx: Context) : MethodChannel.MethodCallHandler {
         } finally {
             hilos.shutdown()
         }
+    }
+
+    /** Juegos instalados (con ícono en el lanzador), para el modo de juego de Android 12+. */
+    @Suppress("DEPRECATION") // FLAG_IS_GAME para juegos antiguos que no declaran categoría
+    private fun juegos(): List<Map<String, Any?>> {
+        val pm = ctx.packageManager
+        val lanzador = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return pm.queryIntentActivities(lanzador, 0).map { it.activityInfo.applicationInfo }.distinctBy { it.packageName }
+            .filter { ai ->
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && ai.category == ApplicationInfo.CATEGORY_GAME) ||
+                    (ai.flags and ApplicationInfo.FLAG_IS_GAME) != 0
+            }
+            .map { ai ->
+                mapOf(
+                    "paquete" to ai.packageName,
+                    "nombre" to pm.getApplicationLabel(ai).toString(),
+                    "icono" to iconos.getOrPut(ai.packageName) { icono(pm.getApplicationIcon(ai)) ?: ByteArray(0) }.takeIf { it.isNotEmpty() },
+                )
+            }
+            .sortedBy { (it["nombre"] as String).lowercase() }
     }
 
     private fun icono(d: Drawable): ByteArray? = try {

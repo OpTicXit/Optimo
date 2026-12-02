@@ -70,6 +70,11 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Abrir enlaces (soporte por WhatsApp, política de privacidad) en la app que corresponda. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
         <!-- Saber si Shizuku está instalado (opcional, para borrar la caché de todas las apps). -->
         <package android:name="moe.shizuku.privileged.api" />
         <!-- Ver las apps que tienen ícono en el lanzador, sin QUERY_ALL_PACKAGES. -->

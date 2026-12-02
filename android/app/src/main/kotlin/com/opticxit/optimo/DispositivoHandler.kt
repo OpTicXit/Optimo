@@ -126,7 +126,9 @@ class DispositivoHandler(private val ctx: Context) : MethodChannel.MethodCallHan
             emptyList()
         }
         val dm = ctx.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
-        val refresco = dm.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate?.toDouble() ?: 0.0
+        val pantalla = dm.getDisplay(Display.DEFAULT_DISPLAY)
+        val refresco = pantalla?.refreshRate?.toDouble() ?: 0.0
+        val refrescoMax = pantalla?.supportedModes?.maxOfOrNull { it.refreshRate.toDouble() } ?: refresco
         return mapOf(
             "nucleos" to nucleos,
             "frecuenciasMhz" to frecuencias,
@@ -134,6 +136,7 @@ class DispositivoHandler(private val ctx: Context) : MethodChannel.MethodCallHan
             "kernel" to (System.getProperty("os.version") ?: ""),
             "sensores" to sensores,
             "refrescoHz" to refresco,
+            "refrescoMaxHz" to refrescoMax,
             "abis" to Build.SUPPORTED_ABIS.toList(),
         )
     }

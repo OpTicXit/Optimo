@@ -38,6 +38,9 @@ class ShizukuHandler(private val ctx: Context) : MethodChannel.MethodCallHandler
             "pedirPermiso" -> pedirPermiso(result)
             "borrarCaches" -> ejecutar("borrarCaches", result)
             "ejecutar" -> ejecutar(call.argument<String>("comando") ?: "", result)
+            "leerAjustes" -> leerAjustes(call.argument<List<String>>("claves") ?: emptyList(), result)
+            "escribirAjuste" -> escribirAjuste(call.argument<String>("clave") ?: "", call.argument<String>("valor"), result)
+            "modoJuego" -> modoJuego(call.argument<String>("paquete") ?: "", call.argument<String>("modo") ?: "", result)
             else -> result.notImplemented()
         }
     }
@@ -125,6 +128,87 @@ class ShizukuHandler(private val ctx: Context) : MethodChannel.MethodCallHandler
             val ms = System.currentTimeMillis() - inicio
             android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(mapOf("ok" to ok, "ms" to ms)) }
         }.start()
+    }
+
+    // --- ajustes del sistema (perfiles) ---
+
+    /** Valores permitidos por ajuste. null = cualquier número dentro del rango del refresco. */
+    private val permitidos: Map<String, Set<String>?> = mapOf(
+        "global:animator_duration_scale" to setOf("0", "0.5", "1", "1.0", "0.0"),
+        "global:transition_animation_scale" to setOf("0", "0.5", "1", "1.0", "0.0"),
+        "global:window_animation_scale" to setOf("0", "0.5", "1", "1.0", "0.0"),
+        "global:mobile_data_always_on" to setOf("0", "1"),
+        "global:private_dns_mode" to setOf("off", "opportunistic", "hostname"),
+        "global:private_dns_specifier" to setOf("one.one.one.one", "dns.google", "dns.adguard-dns.com", "dns.quad9.net"),
+        "global:low_power" to setOf("0", "1"),
+        "system:peak_refresh_rate" to null,
+        "system:min_refresh_rate" to null,
+    )
+
+    private fun valido(clave: String, valor: String?): Boolean {
+        if (!permitidos.containsKey(clave)) return false
+        if (valor == null) return true // restaurar a "sin valor" (settings delete)
+        val lista = permitidos[clave]
+        if (lista != null) return valor in lista
+        val n = valor.toFloatOrNull() ?: return false
+        return n in 0f..240f
+    }
+
+    private fun leerAjustes(claves: List<String>, result: MethodChannel.Result) {
+        if (!permitido() || claves.any { !permitidos.containsKey(it) }) {
+            result.success(null)
+            return
+        }
+        Thread {
+            val valores = claves.associateWith { clave ->
+                val (ns, k) = clave.split(":", limit = 2)
+                correrSalida(arrayOf("settings", "get", ns, k))?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+            }
+            android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(valores) }
+        }.start()
+    }
+
+    private fun escribirAjuste(clave: String, valor: String?, result: MethodChannel.Result) {
+        if (!permitido() || !valido(clave, valor)) {
+            result.success(false)
+            return
+        }
+        val (ns, k) = clave.split(":", limit = 2)
+        val comando = if (valor == null) arrayOf("settings", "delete", ns, k) else arrayOf("settings", "put", ns, k, valor)
+        Thread {
+            val ok = correr(comando)
+            android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(ok) }
+        }.start()
+    }
+
+    /** Modo de juego de Android 12+ (Game Mode API). El juego y el fabricante deciden cuánto se nota. */
+    private fun modoJuego(paquete: String, modo: String, result: MethodChannel.Result) {
+        val paqueteOk = Regex("^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$").matches(paquete)
+        if (!permitido() || !paqueteOk || modo !in setOf("performance", "standard", "battery") ||
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S
+        ) {
+            result.success(false)
+            return
+        }
+        Thread {
+            val ok = correr(arrayOf("cmd", "game", "mode", modo, paquete))
+            android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(ok) }
+        }.start()
+    }
+
+    private fun correrSalida(comando: Array<String>): String? = try {
+        val metodo = Shizuku::class.java.getDeclaredMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java,
+        )
+        metodo.isAccessible = true
+        val proceso = metodo.invoke(null, comando, null, null) as Process
+        val salida = proceso.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+        if (proceso.waitFor() == 0) salida else null
+    } catch (e: Throwable) {
+        null
     }
 
     private fun correr(comando: Array<String>): Boolean = try {
