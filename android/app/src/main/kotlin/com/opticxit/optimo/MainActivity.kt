@@ -53,6 +53,7 @@ class MainActivity : FlutterActivity() {
                 "abrirAjuste" -> abrirAjuste(call.argument<String>("ajuste")!!, result)
                 "desinstalar" -> desinstalar(call.argument<String>("paquete")!!, result)
                 "abrirApp" -> abrirApp(call.argument<String>("paquete")!!, result)
+                "instalarActualizacion" -> result.success(Instalador.instalar(this, call.argument<String>("ruta")!!))
                 else -> result.notImplemented()
             }
         }

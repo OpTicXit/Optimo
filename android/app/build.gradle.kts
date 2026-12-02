@@ -33,6 +33,20 @@ android {
         versionName = flutter.versionName
     }
 
+    // Dos variantes de la misma app:
+    //  - play:   la de Google Play. Sin permiso de internet; se actualiza con Play.
+    //  - github: la de GitHub Releases. Con actualizador integrado (internet solo para buscar
+    //            y descargar la versión nueva desde GitHub).
+    flavorDimensions += "distribucion"
+    productFlavors {
+        create("play") {
+            dimension = "distribucion"
+        }
+        create("github") {
+            dimension = "distribucion"
+        }
+    }
+
     signingConfigs {
         if (tieneFirma) {
             create("release") {
@@ -69,4 +83,6 @@ dependencies {
     // Shizuku (opcional): permisos de ADB sin PC, solo para borrar la caché de todas las apps.
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
+    // FileProvider para entregar el APK descargado al instalador de Android (solo variante github).
+    "githubImplementation"("androidx.core:core-ktx:1.13.1")
 }
