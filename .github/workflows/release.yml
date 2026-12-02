@@ -74,11 +74,14 @@ jobs:
 
       - name: Compilar APK y AAB
         run: |
-          flutter build apk --release --build-name=${{ steps.version.outputs.nombre }} --build-number=${{ steps.version.outputs.codigo }}
-          flutter build appbundle --release --build-name=${{ steps.version.outputs.nombre }} --build-number=${{ steps.version.outputs.codigo }}
+          V="--build-name=${{ steps.version.outputs.nombre }} --build-number=${{ steps.version.outputs.codigo }}"
+          # github: APK con actualizador integrado (el que se instala desde Releases).
+          flutter build apk --release --flavor github $V
+          # play: AAB para Google Play (sin internet; se actualiza con Play).
+          flutter build appbundle --release --flavor play $V
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk dist/optimo-${{ steps.version.outputs.nombre }}.apk
-          cp build/app/outputs/bundle/release/app-release.aab dist/optimo-${{ steps.version.outputs.nombre }}.aab
+          cp build/app/outputs/flutter-apk/app-github-release.apk dist/optimo-${{ steps.version.outputs.nombre }}-github.apk
+          cp build/app/outputs/bundle/playRelease/app-play-release.aab dist/optimo-${{ steps.version.outputs.nombre }}-play.aab
 
       - name: Verificar la firma
         run: |
@@ -90,7 +93,7 @@ jobs:
       - name: Notas del Release
         run: |
           cp store/notas-version.md dist/notas.md
-          printf '\n**Instalación:** descarga el `.apk` desde el teléfono y ábrelo.\n\n**Firma:** %s\n' "$FIRMA" >> dist/notas.md
+          printf '\n**Instalación:** descarga `optimo-*-github.apk` desde el teléfono y ábrelo. Incluye el actualizador: las próximas versiones se instalan desde *Ajustes → Buscar actualizaciones*.\n\n`optimo-*-play.aab` es para Google Play.\n\n**Firma:** %s\n' "$FIRMA" >> dist/notas.md
 
       - name: Borrar la clave del runner
         if: always()

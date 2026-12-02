@@ -43,16 +43,25 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build appbundle --release
-      - name: Permisos del manifiesto final
+      - name: Compilar las dos variantes
+        run: |
+          flutter build appbundle --release --flavor play
+          flutter build apk --release --flavor play
+          flutter build apk --release --flavor github
+      - name: Permisos del manifiesto final (play no debe tener INTERNET)
         run: |
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
-          flutter build apk --release
-          "$AAPT" dump permissions build/app/outputs/flutter-apk/app-release.apk
-          "$AAPT" dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "package:|sdkVersion|targetSdkVersion"
+          for v in play github; do
+            echo "== $v"
+            "$AAPT" dump permissions build/app/outputs/flutter-apk/app-$v-release.apk
+            "$AAPT" dump badging build/app/outputs/flutter-apk/app-$v-release.apk | grep -E "package:|targetSdkVersion"
+          done
+          if "$AAPT" dump permissions build/app/outputs/flutter-apk/app-play-release.apk | grep -q "android.permission.INTERNET"; then
+            echo "::error::La variante play no debe pedir INTERNET"; exit 1
+          fi
       - name: Publicar el APK de prueba (firmado con la clave de depuración)
         uses: actions/upload-artifact@v4
         with:
           name: apk-de-prueba
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-github-release.apk
           retention-days: 14

@@ -46,9 +46,9 @@ jobs:
 
       - name: Compilar APK
         run: |
-          flutter build apk --release --build-number=${{ github.run_number }}
+          flutter build apk --release --flavor github --build-number=${{ github.run_number }}
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk dist/optimo-prueba-${{ github.run_number }}.apk
+          cp build/app/outputs/flutter-apk/app-github-release.apk dist/optimo-prueba-${{ github.run_number }}.apk
           rm -f android/app/upload-keystore.jks android/key.properties
 
       - uses: softprops/action-gh-release@v2
