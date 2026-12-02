@@ -16,11 +16,30 @@ class InicioPage extends ConsumerStatefulWidget {
   ConsumerState<InicioPage> createState() => _InicioPageState();
 }
 
-class _InicioPageState extends ConsumerState<InicioPage> {
+class _InicioPageState extends ConsumerState<InicioPage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _revisarNovedades());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Al volver a Optimo (por ejemplo, después de iniciar Shizuku o cambiar un ajuste del sistema)
+  /// se descartan los estados guardados para no mostrar información vieja.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) {
+      ref
+        ..invalidate(shizukuProvider)
+        ..invalidate(estadoSistemaProvider)
+        ..invalidate(accesoUsoProvider);
+    }
   }
 
   /// Después de una actualización muestra la versión nueva y sus novedades.

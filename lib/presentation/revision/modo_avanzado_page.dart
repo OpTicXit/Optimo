@@ -33,7 +33,11 @@ class _ModoAvanzadoPageState extends ConsumerState<ModoAvanzadoPage> with Widget
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) ref.invalidate(estadoSistemaProvider);
+    if (s == AppLifecycleState.resumed) {
+      ref
+        ..invalidate(estadoSistemaProvider)
+        ..invalidate(shizukuProvider);
+    }
   }
 
   @override
@@ -58,7 +62,9 @@ class _ModoAvanzadoPageState extends ConsumerState<ModoAvanzadoPage> with Widget
               trailing: IconButton(
                 tooltip: 'Comprobar',
                 icon: const Icon(Icons.refresh),
-                onPressed: () => ref.invalidate(estadoSistemaProvider),
+                onPressed: () => ref
+                  ..invalidate(estadoSistemaProvider)
+                  ..invalidate(shizukuProvider),
               ),
             ),
           ),
@@ -90,15 +96,8 @@ class _ModoAvanzadoPageState extends ConsumerState<ModoAvanzadoPage> with Widget
             ),
             const SizedBox(height: 24),
           ],
-          if (!activo && (ref.watch(shizukuProvider).value?.permitido ?? false)) ...[
-            FilledButton.icon(
-              onPressed: () async {
-                await ref.read(servicioCacheProvider).ejecutar(ComandoShizuku.concederAjustes);
-                ref.invalidate(estadoSistemaProvider);
-              },
-              icon: const Icon(Icons.bolt),
-              label: const Text('Activar con Shizuku (sin computadora)'),
-            ),
+          if (!activo) ...[
+            _ActivarConShizuku(estado: ref.watch(shizukuProvider).value),
             const SizedBox(height: 24),
           ],
           Text('Qué es y qué no es', style: t.textTheme.titleMedium),
@@ -174,6 +173,64 @@ class _Comando extends StatelessWidget {
           },
         ),
       ]),
+    );
+  }
+}
+
+/// Activar el modo avanzado sin computadora, si Shizuku está disponible.
+class _ActivarConShizuku extends ConsumerWidget {
+  const _ActivarConShizuku({required this.estado});
+  final EstadoShizuku? estado;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context);
+    final servicio = ref.read(servicioCacheProvider);
+    final e = estado;
+    final (String texto, Widget? boton) = switch (e) {
+      null => ('Comprobando Shizuku…', null),
+      EstadoShizuku(permitido: true) => (
+          'Shizuku está listo: puedes activar el modo avanzado con un toque.',
+          FilledButton.icon(
+            onPressed: () async {
+              final r = await servicio.ejecutar(ComandoShizuku.concederAjustes);
+              ref.invalidate(estadoSistemaProvider);
+              if (context.mounted && !r.ok) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Shizuku no pudo conceder el permiso. Revisa que siga activo.')),
+                );
+              }
+            },
+            icon: const Icon(Icons.bolt),
+            label: const Text('Activar con Shizuku'),
+          ),
+        ),
+      EstadoShizuku(activo: true) => (
+          'Shizuku está activo, pero Optimo todavía no tiene permiso.',
+          FilledButton(
+            onPressed: () async {
+              await servicio.pedirPermiso();
+              ref.invalidate(shizukuProvider);
+            },
+            child: const Text('Dar permiso a Optimo'),
+          ),
+        ),
+      EstadoShizuku(instalado: true) => (
+          'Shizuku está instalado pero no activo. Inícialo (depuración inalámbrica) y vuelve aquí.',
+          OutlinedButton(onPressed: () => servicio.abrirShizuku(instalado: true), child: const Text('Abrir Shizuku')),
+        ),
+      _ => ('Con Shizuku puedes activarlo sin computadora.', null),
+    };
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Sin computadora (Shizuku)', style: t.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Text(texto),
+          if (boton != null) ...[const SizedBox(height: 12), boton],
+        ]),
+      ),
     );
   }
 }

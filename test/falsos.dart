@@ -251,7 +251,9 @@ class CacheFalsa implements ServicioCache {
         revision?.escala = 0.5;
       case ComandoShizuku.animaciones1:
         revision?.escala = 1;
-      case ComandoShizuku.optimizarApps || ComandoShizuku.concederAjustes:
+      case ComandoShizuku.concederAjustes:
+        revision?.puedeEscribir = true;
+      case ComandoShizuku.optimizarApps:
         break;
     }
     return const ResultadoComando(ok: true, duracion: Duration(seconds: 2));

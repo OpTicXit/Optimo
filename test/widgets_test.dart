@@ -441,4 +441,33 @@ void main() {
     expect(find.textContaining('3,0 GB → 4,0 GB'), findsOneWidget);
     expect(find.textContaining('no hace el teléfono más rápido'), findsWidgets);
   });
+
+  Future<void> abrirModoAvanzado(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Ajustes'));
+    await tester.pumpAndSettle();
+    await verYTocar(tester, find.text('Modo avanzado (ADB)'));
+  }
+
+  testWidgets('modo avanzado: dar permiso en Shizuku y activarlo sin computadora', (tester) async {
+    final m = await montar(tester, shizuku: const EstadoShizuku(instalado: true, activo: true, permitido: false));
+    await abrirModoAvanzado(tester);
+    await tester.tap(find.text('Dar permiso a Optimo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Activar con Shizuku'));
+    await tester.pumpAndSettle();
+    expect(m.cache.ejecutados, [ComandoShizuku.concederAjustes]);
+    expect(find.text('Modo avanzado activo'), findsOneWidget);
+  });
+
+  testWidgets('si Shizuku se inicia con Optimo abierto, al volver se actualiza el estado', (tester) async {
+    final m = await montar(tester, shizuku: const EstadoShizuku(instalado: true, activo: false, permitido: false));
+    await abrirModoAvanzado(tester);
+    expect(find.textContaining('no activo'), findsOneWidget);
+    // el usuario va a Shizuku, lo inicia y autoriza a Optimo
+    m.cache.estadoInicial = const EstadoShizuku(instalado: true, activo: true, permitido: true);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Activar con Shizuku'), findsOneWidget);
+  });
 }
