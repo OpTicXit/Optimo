@@ -6,7 +6,7 @@
   <a href="https://github.com/OpTicXit/Optimo/releases/latest"><img src="https://img.shields.io/github/v/release/OpTicXit/Optimo?label=descargar&style=for-the-badge&color=0F766E" alt="Descargar"></a>
   <a href="https://github.com/OpTicXit/Optimo/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/OpTicXit/Optimo/ci.yml?label=pruebas&style=for-the-badge" alt="Pruebas"></a>
   <img src="https://img.shields.io/badge/Android-7.0%2B-34D399?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+">
-  <img src="https://img.shields.io/badge/internet-no%20lo%20usa-111A2E?style=for-the-badge" alt="Sin internet">
+  <img src="https://img.shields.io/badge/internet-solo%20para%20actualizar-111A2E?style=for-the-badge" alt="Internet solo para actualizar">
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Kotlin-canales%20nativos-7F52FF?logo=kotlin" alt="Kotlin">
   <img src="https://img.shields.io/badge/Riverpod-3-0F766E" alt="Riverpod">
   <img src="https://img.shields.io/badge/Shizuku-opcional-34D399" alt="Shizuku opcional">
-  <img src="https://img.shields.io/badge/pruebas-59-34D399" alt="59 pruebas">
+  <img src="https://img.shields.io/badge/pruebas-66-34D399" alt="59 pruebas">
 </p>
 
 <h3 align="center">Libera espacio y entiende tu teléfono, con datos reales.<br>Sin "boost" de RAM, sin alertas falsas de virus y sin permiso de internet.</h3>
@@ -104,8 +104,15 @@ Almacenamiento, batería (nivel, temperatura, salud, ciclos, voltaje), RAM e inf
 ## Instalar
 
 1. Abre la [última versión](https://github.com/OpTicXit/Optimo/releases/latest) desde el teléfono.
-2. Descarga el archivo `.apk` y ábrelo. Si Android lo pide, permite **Instalar apps desconocidas**.
+2. Descarga **`optimo-X.Y.Z-github.apk`** y ábrelo. Si Android lo pide, permite **Instalar apps desconocidas**.
 3. La primera vez, Optimo te explica cada permiso antes de pedirlo.
+
+**Actualizar:** el panel te avisa cuando hay una versión nueva. También puedes ir a **Ajustes → Buscar actualizaciones**: Optimo la descarga con barra de progreso, revisa que sea suya y esté firmada con la misma clave, y abre el instalador de Android. Tus datos se conservan.
+
+| Variante | Dónde | Internet | Cómo se actualiza |
+|---|---|:---:|---|
+| **github** | [Releases](https://github.com/OpTicXit/Optimo/releases/latest) | Solo para buscar y descargar actualizaciones | Actualizador integrado |
+| **play** | Google Play (próximamente) | ❌ No | Google Play |
 
 <details>
 <summary><b>⚡ Activar Shizuku para las funciones avanzadas (opcional)</b></summary>
@@ -152,7 +159,7 @@ adb shell pm revoke com.opticxit.optimo android.permission.WRITE_SECURE_SETTINGS
 
 ## Privacidad, en una línea
 
-**Optimo no tiene permiso de internet:** nada de lo que analiza sale de tu teléfono. No usa cuentas, anuncios ni analítica. Detalles en la [política de privacidad](https://opticxit.github.io/Optimo/privacy.html).
+**Nada de lo que Optimo analiza sale de tu teléfono.** La variante de Google Play no tiene permiso de internet; la de GitHub solo lo usa para consultar `api.github.com` y descargar actualizaciones. Sin cuentas, anuncios ni analítica. Detalles en la [política de privacidad](https://opticxit.github.io/Optimo/privacy.html).
 
 <details>
 <summary><b>Permisos que usa y por qué</b></summary>
@@ -166,6 +173,7 @@ adb shell pm revoke com.opticxit.optimo android.permission.WRITE_SECURE_SETTINGS
 | `REQUEST_DELETE_PACKAGES` | Abrir el diálogo del sistema para desinstalar | No |
 | `WRITE_SECURE_SETTINGS` | Cambiar las animaciones (solo si lo concedes por ADB o Shizuku) | No |
 | `READ_` / `WRITE_EXTERNAL_STORAGE` | Lo mismo que los de medios, en Android 12 o anterior | Según versión |
+| `INTERNET`, `REQUEST_INSTALL_PACKAGES` | Solo variante **github**: buscar, descargar e instalar actualizaciones | — |
 
 **No usa** `MANAGE_EXTERNAL_STORAGE` ni `QUERY_ALL_PACKAGES`.
 
@@ -205,7 +213,9 @@ Desde Android 11, verlos exige pedir acceso a todos los archivos. Optimo no lo p
 
 <br>
 
-Instalada desde Google Play, se actualiza dentro de la app (lo hace Play Store, Optimo sigue sin internet). En las versiones de GitHub, **Ajustes → Buscar actualizaciones** abre la página de versiones. Después de cada actualización verás una pantalla con las novedades.
+En la versión de GitHub, desde la propia app: **Ajustes → Buscar actualizaciones** descarga e instala la nueva (o toca el aviso del panel). En Google Play, con la actualización dentro de la app de Play. Después de cada actualización verás una pantalla con las novedades.
+
+Para que una versión se instale encima de otra, las dos deben estar firmadas con la misma clave. Si no coincide, Optimo te lo explica en vez de dejar que falle el instalador.
 
 </details>
 
@@ -239,7 +249,8 @@ Requisitos: Flutter **3.50.1** (stable) y JDK 17.
 ```bash
 flutter pub get
 flutter test
-flutter build apk --release
+flutter build apk --release --flavor github       # con actualizador
+flutter build appbundle --release --flavor play   # para Google Play
 ```
 
 `compileSdk` 37 (lo exige `permission_handler`), `targetSdk` 36 y `minSdk` 24.
@@ -248,8 +259,8 @@ flutter build apk --release
 
 | Workflow | Cuándo | Qué hace |
 |---|---|---|
-| **CI** | Cada push | `flutter analyze`, `flutter test`, compila el AAB y lista los permisos del APK final |
-| **Release** | Cada tag `v*` | Publica el APK y el AAB. Con los secretos del keystore, firmados para Google Play |
+| **CI** | Cada push | `flutter analyze`, `flutter test`, compila las dos variantes y falla si la de Play pide internet |
+| **Release** | Tag `v*` o a mano | Publica `optimo-X-github.apk` (con actualizador) y `optimo-X-play.aab`. Con los secretos del keystore, firmados con tu clave |
 | **APK de prueba** | A mano | Publica un *pre-release* para instalar en el teléfono |
 
 <details>
@@ -266,7 +277,7 @@ assets/            novedades.json e íconos
 store/             textos, capturas y gráficos para Google Play
 docs/              política de privacidad (GitHub Pages)
 tools/             demo para capturas y generador de la portada
-test/              59 pruebas unitarias y de widgets
+test/              66 pruebas unitarias y de widgets
 ```
 
 </details>

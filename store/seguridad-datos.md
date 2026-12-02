@@ -1,5 +1,7 @@
 # Formularios de Play Console para Optimo
 
+> Estos formularios son para la variante **play** (el `.aab`). No tiene `INTERNET` ni `REQUEST_INSTALL_PACKAGES`: el CI falla si aparecen. El actualizador integrado solo existe en la variante **github**.
+
 ## Seguridad de los datos
 Optimo analiza fotos, videos y estadísticas de uso **solo en el teléfono**. No declara el permiso de INTERNET,
 así que no puede enviar nada. Para Google, procesar datos en el dispositivo sin transmitirlos **no** es "recopilar".
