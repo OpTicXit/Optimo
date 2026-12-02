@@ -39,6 +39,20 @@ class ServicioCacheShizuku implements ServicioCache {
   }
 
   @override
+  Future<Map<String, String?>?> leerAjustes(List<String> claves) async {
+    final m = await canalShizuku.invokeMapMethod<String, String?>('leerAjustes', {'claves': claves});
+    return m;
+  }
+
+  @override
+  Future<bool> escribirAjuste(String clave, String? valor) async =>
+      await canalShizuku.invokeMethod<bool>('escribirAjuste', {'clave': clave, 'valor': valor}) ?? false;
+
+  @override
+  Future<bool> modoJuego(String paquete, String modo) async =>
+      await canalShizuku.invokeMethod<bool>('modoJuego', {'paquete': paquete, 'modo': modo}) ?? false;
+
+  @override
   Future<void> abrirShizuku({required bool instalado}) async {
     if (instalado && (await canalAcciones.invokeMethod<bool>('abrirApp', {'paquete': paqueteShizuku}) ?? false)) {
       return;

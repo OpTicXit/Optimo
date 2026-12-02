@@ -21,6 +21,9 @@ import 'package:optimo/presentation/providers.dart';
 import 'package:optimo/presentation/mantenimiento/mantenimiento_notifier.dart';
 import 'package:optimo/presentation/mantenimiento/mantenimiento_page.dart';
 import 'package:optimo/presentation/revision/revision_page.dart';
+import 'package:optimo/presentation/soporte/soporte_page.dart';
+import 'package:optimo/presentation/sistema/sistema_page.dart';
+import 'package:optimo/presentation/guiado/asistente_page.dart';
 
 const _gb = 1024 * 1024 * 1024, _mb = 1024 * 1024;
 
@@ -85,6 +88,7 @@ class _Dispositivo implements ServicioDispositivo {
         sensores: ['Acelerómetro', 'Giroscopio', 'Proximidad', 'Luz ambiental', 'Huella'],
         refrescoHz: 120,
         abis: ['arm64-v8a'],
+        refrescoMaxHz: 120,
       );
   @override
   Future<InfoDispositivo> info() async => const InfoDispositivo(
@@ -139,6 +143,11 @@ class _Apps implements ServicioApps {
   @override
   Future<bool> desinstalar(String paquete) async => true;
   @override
+  Future<List<UsoApp>> juegos() async => const [
+        UsoApp(paquete: 'h', nombre: 'Juego de carreras', tiempoPrimerPlanoMs: 0),
+        UsoApp(paquete: 'j', nombre: 'Batalla en línea', tiempoPrimerPlanoMs: 0),
+      ];
+  @override
   Future<List<UsoApp>> uso(DateTime desde) async => const [
         UsoApp(paquete: 'a', nombre: 'Mensajes', tiempoPrimerPlanoMs: 96 * 60000, bytesApp: 1 * _gb + 400 * _mb, bytesCache: 900 * _mb),
         UsoApp(paquete: 'b', nombre: 'Videos', tiempoPrimerPlanoMs: 71 * 60000, bytesApp: 820 * _mb, bytesCache: 1 * _gb + 200 * _mb),
@@ -189,6 +198,13 @@ class _Cache implements ServicioCache {
   @override
   Future<ResultadoComando> ejecutar(ComandoShizuku comando) async =>
       const ResultadoComando(ok: true, duracion: Duration(seconds: 3));
+  @override
+  Future<Map<String, String?>?> leerAjustes(List<String> claves) async =>
+      {for (final c in claves) c: c.contains('animation') ? '1.0' : (c.contains('peak') ? '120' : null)};
+  @override
+  Future<bool> escribirAjuste(String clave, String? valor) async => true;
+  @override
+  Future<bool> modoJuego(String paquete, String modo) async => true;
   @override
   Future<void> abrirShizuku({required bool instalado}) async {}
 }
@@ -244,7 +260,9 @@ void main() {
     repoHistorialProvider.overrideWithValue(historial),
     repoAjustesProvider.overrideWithValue(AjustesEnMemoria(Ajustes(
       introVista: q['intro'] != '1',
-      tema: q['tema'] == 'oscuro' ? ModoTema.oscuro : ModoTema.claro,
+      tema: q['tema'] == 'claro' ? ModoTema.claro : ModoTema.oscuro,
+      modoGuiado: q['guiado'] == '1',
+      acento: Acento.values.asNameMap()[q['acento']] ?? Acento.verde,
     ))),
     pestanaProvider.overrideWith(() => PestanaNotifier(int.tryParse(q['tab'] ?? '0') ?? 0)),
   ]);
@@ -257,6 +275,9 @@ void main() {
     'capturas' => const MesesPage.capturas(),
     'revision' => const RevisionPage(),
     'mantenimiento' => const MantenimientoPage(),
+    'soporte' => const SoportePage(),
+    'sistema' => const SistemaPage(),
+    'asistente' => const AsistentePage(),
     _ => null,
   };
   if (ruta != null) {

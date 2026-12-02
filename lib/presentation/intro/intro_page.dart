@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../comun/logo.dart';
 import '../providers.dart';
 
 class _Paso {
@@ -29,7 +30,9 @@ class _IntroPageState extends ConsumerState<IntroPage> {
   final _c = PageController();
   int _i = 0;
 
-  void _fin() => ref.read(ajustesProvider.notifier).cambiar((a) => a.copyWith(introVista: true));
+  bool _guiado = true;
+
+  void _fin() => ref.read(ajustesProvider.notifier).cambiar((a) => a.copyWith(introVista: true, modoGuiado: _guiado));
 
   @override
   void dispose() {
@@ -53,15 +56,19 @@ class _IntroPageState extends ConsumerState<IntroPage> {
               itemBuilder: (_, i) => Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 32),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Container(
-                    width: 150,
-                    height: 150,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(colors: [t.colorScheme.primaryContainer, t.colorScheme.secondaryContainer]),
+                  if (i == 0)
+                    const LogoOptimo(tamano: 150)
+                  else
+                    Container(
+                      width: 150,
+                      height: 150,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: t.colorScheme.primaryContainer,
+                        border: Border.all(color: t.colorScheme.primary.withValues(alpha: 0.5), width: 2),
+                      ),
+                      child: Icon(_pasos[i].icono, size: 72, color: t.colorScheme.primary),
                     ),
-                    child: Icon(_pasos[i].icono, size: 72, color: t.colorScheme.primary),
-                  ),
                   const SizedBox(height: 36),
                   Text(_pasos[i].titulo,
                       textAlign: TextAlign.center,
@@ -70,6 +77,17 @@ class _IntroPageState extends ConsumerState<IntroPage> {
                   Text(_pasos[i].texto,
                       textAlign: TextAlign.center,
                       style: t.textTheme.bodyLarge?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                  if (i == _pasos.length - 1) ...[
+                    const SizedBox(height: 24),
+                    Card(
+                      child: SwitchListTile(
+                        value: _guiado,
+                        onChanged: (v) => setState(() => _guiado = v),
+                        title: const Text('Modo guiado'),
+                        subtitle: const Text('Un asistente paso a paso y consejos en cada pantalla. Puedes cambiarlo en Ajustes.'),
+                      ),
+                    ),
+                  ],
                 ]),
               ),
             ),

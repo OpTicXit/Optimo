@@ -43,6 +43,9 @@ abstract class ServicioApps {
 
   /// Abre el diálogo de desinstalación del sistema. true si el usuario la desinstaló.
   Future<bool> desinstalar(String paquete);
+
+  /// Juegos instalados (para el modo de juego).
+  Future<List<UsoApp>> juegos();
 }
 
 /// Shizuku (opcional): borrar la caché de todas las apps con un comando de ADB.
@@ -55,6 +58,15 @@ abstract class ServicioCache {
 
   /// Ejecuta uno de los comandos permitidos.
   Future<ResultadoComando> ejecutar(ComandoShizuku comando);
+
+  /// Lee ajustes del sistema permitidos ("global:clave"). null si Shizuku no está listo.
+  Future<Map<String, String?>?> leerAjustes(List<String> claves);
+
+  /// Escribe un ajuste permitido (null = quitarlo). false si no se pudo.
+  Future<bool> escribirAjuste(String clave, String? valor);
+
+  /// Modo de juego de Android 12+: "performance", "standard" o "battery".
+  Future<bool> modoJuego(String paquete, String modo);
 
   /// Abre Shizuku si está instalado; si no, su página en Google Play.
   Future<void> abrirShizuku({required bool instalado});

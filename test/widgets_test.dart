@@ -9,6 +9,9 @@ import 'package:optimo/domain/logica/novedades.dart';
 import 'package:optimo/domain/servicios.dart';
 import 'package:optimo/presentation/apps/cache_page.dart';
 import 'package:optimo/presentation/providers.dart';
+import 'package:optimo/presentation/soporte/soporte_page.dart';
+import 'package:optimo/presentation/sistema/sistema_page.dart';
+import 'package:optimo/core/tema.dart';
 
 import 'falsos.dart';
 
@@ -71,8 +74,9 @@ Future<Montaje> montar(
 late AjustesEnMemoria ultimoRepoAjustes;
 
 /// Desplaza la lista visible hasta `f`, lo centra y lo toca.
-Future<void> verYTocar(WidgetTester tester, Finder f) async {
-  await tester.dragUntilVisible(f, find.byType(Scrollable).last, const Offset(0, -250));
+Future<void> verYTocar(WidgetTester tester, Finder f, {bool primera = false}) async {
+  final lista = find.byType(Scrollable).hitTestable();
+  await tester.dragUntilVisible(f, primera ? lista.first : find.byType(Scrollable).last, const Offset(0, -250));
   await tester.ensureVisible(f);
   await tester.pumpAndSettle();
   await tester.tap(f);
@@ -102,17 +106,20 @@ void main() {
     expect(find.text('Sin trucos'), findsOneWidget);
     await tester.tap(find.text('Siguiente'));
     await tester.pumpAndSettle();
+    expect(find.text('Modo guiado'), findsOneWidget); // viene activado
     await tester.tap(find.text('Empezar'));
     await tester.pumpAndSettle();
-    expect(find.text('Almacenamiento'), findsOneWidget);
+    expect(find.text('¿Qué quieres hacer hoy?'), findsOneWidget);
+    expect(find.text('Revisión del teléfono'), findsOneWidget);
   });
 
   testWidgets('el panel muestra almacenamiento, batería, RAM informativa y equipo', (tester) async {
     await montar(tester);
-    expect(find.text('32,0 GB'), findsOneWidget); // libre
+    expect(find.text('32,0 GB'), findsWidgets); // libre (indicador y tarjeta)
     expect(find.text('libres de 128 GB'), findsOneWidget);
     expect(find.text('75 %'), findsOneWidget); // usado
-    expect(find.text('76 %'), findsOneWidget); // batería
+    expect(find.text('76 %'), findsWidgets); // batería (indicador y tarjeta)
+    await tester.dragUntilVisible(find.text('Cargando (USB)'), find.byType(Scrollable).first, const Offset(0, -300));
     expect(find.text('Cargando (USB)'), findsOneWidget);
     await tester.dragUntilVisible(find.textContaining('Pixel 8'), find.byType(Scrollable).first, const Offset(0, -300));
     expect(find.textContaining('no hace el teléfono más rápido'), findsOneWidget);
@@ -436,7 +443,7 @@ void main() {
 
   testWidgets('cerrar apps en segundo plano muestra la RAM antes y después con la advertencia', (tester) async {
     final m = await montar(tester, shizuku: const EstadoShizuku(instalado: true, activo: true, permitido: true));
-    await verYTocar(tester, find.text('Cerrar apps en segundo plano'));
+    await verYTocar(tester, find.text('Cerrar apps en segundo plano'), primera: true);
     expect(m.cache.ejecutados, [ComandoShizuku.cerrarSegundoPlano]);
     expect(find.textContaining('3,0 GB → 4,0 GB'), findsOneWidget);
     expect(find.textContaining('no hace el teléfono más rápido'), findsWidgets);
@@ -504,5 +511,119 @@ void main() {
     await tester.pumpAndSettle();
     await verYTocar(tester, find.text('Buscar actualizaciones'));
     expect(find.text('Tienes la versión más reciente.'), findsOneWidget);
+  });
+
+  test('el enlace de soporte abre el WhatsApp correcto con el mensaje listo', () {
+    final u = enlaceWhatsApp(motivo: MotivoSoporte.shizuku, version: '1.4.0 (6)', equipo: 'Motorola edge 40 neo, Android 14');
+    expect(u.host, 'wa.me');
+    expect(u.path, '/573024432590');
+    final texto = u.queryParameters['text']!;
+    expect(texto, contains('Ayuda con Shizuku'));
+    expect(texto, contains('1.4.0 (6)'));
+    expect(texto, contains('Motorola edge 40 neo'));
+  });
+
+  testWidgets('modo guiado: el asistente lleva paso a paso hasta la herramienta', (tester) async {
+    await montar(tester, ajustes: const Ajustes(introVista: true, modoGuiado: true));
+    await tester.tap(find.text('¿Qué quieres hacer hoy?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Liberar espacio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Paso 1 de 4'), findsOneWidget);
+    await tester.tap(find.text('Siguiente paso'));
+    await tester.pumpAndSettle();
+    expect(find.text('Paso 2 de 4'), findsOneWidget);
+    await tester.tap(find.text('Buscar fotos repetidas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Analizar fotos'), findsOneWidget);
+  });
+
+  testWidgets('sin modo guiado no aparecen el asistente ni los consejos', (tester) async {
+    await montar(tester);
+    expect(find.text('¿Qué quieres hacer hoy?'), findsNothing);
+    await irA(tester, 'Limpiar');
+    expect(find.textContaining('¿No sabes por dónde empezar?'), findsNothing);
+  });
+
+  testWidgets('con modo guiado aparecen consejos y se pueden ocultar', (tester) async {
+    await montar(tester, ajustes: const Ajustes(introVista: true, modoGuiado: true));
+    await irA(tester, 'Limpiar');
+    expect(find.textContaining('¿No sabes por dónde empezar?'), findsOneWidget);
+    await tester.tap(find.byTooltip('Ocultar consejo').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('¿No sabes por dónde empezar?'), findsNothing);
+  });
+
+  testWidgets('elegir el color neón cambia el tema de toda la app', (tester) async {
+    await montar(tester);
+    await tester.tap(find.byTooltip('Ajustes'));
+    await tester.pumpAndSettle();
+    await verYTocar(tester, find.bySemanticsLabel('Color Rosa'));
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.darkTheme!.colorScheme.primary, coloresNeon[AcentoNeon.rosa]!.oscuro);
+    expect(ultimoRepoAjustes.leer().acento, Acento.rosa);
+  });
+
+  testWidgets('soporte está en el panel y en ajustes', (tester) async {
+    await montar(tester);
+    await tester.tap(find.byTooltip('Soporte'));
+    await tester.pumpAndSettle();
+    expect(find.text('Escribir por WhatsApp'), findsOneWidget);
+    expect(find.text(numeroSoporteVisible), findsOneWidget);
+  });
+
+  Future<void> abrirSistema(WidgetTester tester) async {
+    Navigator.of(tester.element(find.byType(Scaffold).first))
+        .push(MaterialPageRoute<void>(builder: (_) => const SistemaPage()));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('ajustes del sistema sin Shizuku: explica que lo necesita', (tester) async {
+    await montar(tester);
+    await abrirSistema(tester);
+    expect(find.text('Necesita Shizuku'), findsOneWidget);
+  });
+
+  testWidgets('perfil juegos: guarda originales, aplica y activa el modo rendimiento en los juegos elegidos', (tester) async {
+    final m = await montar(tester, shizuku: const EstadoShizuku(instalado: true, activo: true, permitido: true));
+    await abrirSistema(tester);
+    // elegir modo rendimiento para "Juego"
+    await tester.dragUntilVisible(find.text('Carreras'), find.byType(Scrollable).last, const Offset(0, -250));
+    await tester.ensureVisible(find.text('Rendimiento').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rendimiento').first);
+    await tester.pumpAndSettle();
+    expect(m.cache.modos['com.ejemplo.juego'], 'performance');
+    await tester.dragUntilVisible(find.text('Activar juegos'), find.byType(Scrollable).last, const Offset(0, 300));
+    await tester.ensureVisible(find.text('Activar juegos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Activar juegos'));
+    await tester.pumpAndSettle();
+    expect(m.cache.sistema['system:peak_refresh_rate'], '120');
+    expect(m.cache.sistema['system:min_refresh_rate'], '120');
+    expect(m.cache.sistema['global:animator_duration_scale'], '0.5');
+    expect(ultimoRepoAjustes.leer().perfilActivo, 'juegos');
+    expect(ultimoRepoAjustes.leer().originalesSistema!['global:animator_duration_scale'], '1.0');
+    expect(find.text('Activo'), findsOneWidget);
+  });
+
+  testWidgets('restaurar devuelve los valores originales y apaga el modo de juego', (tester) async {
+    final m = await montar(tester, shizuku: const EstadoShizuku(instalado: true, activo: true, permitido: true));
+    await abrirSistema(tester);
+    await verYTocar(tester, find.text('Activar ahorro de batería'));
+    expect(m.cache.sistema['global:low_power'], '1');
+    await verYTocar(tester, find.text('Restaurar valores originales'));
+    expect(m.cache.sistema['global:low_power'], '0');
+    expect(m.cache.sistema['global:animator_duration_scale'], '1.0');
+    expect(m.cache.sistema.containsKey('system:min_refresh_rate'), isFalse);
+    expect(ultimoRepoAjustes.leer().originalesSistema, isNull);
+  });
+
+  testWidgets('DNS privado: elegir Cloudflare lo configura', (tester) async {
+    final m = await montar(tester, shizuku: const EstadoShizuku(instalado: true, activo: true, permitido: true));
+    await abrirSistema(tester);
+    await verYTocar(tester, find.text('Cloudflare (rápido)'));
+    expect(m.cache.sistema['global:private_dns_mode'], 'hostname');
+    expect(m.cache.sistema['global:private_dns_specifier'], 'one.one.one.one');
   });
 }

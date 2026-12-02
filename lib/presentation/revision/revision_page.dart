@@ -8,6 +8,7 @@ import '../../core/tema.dart';
 import '../../domain/logica/revision.dart';
 import '../../domain/servicios.dart';
 import '../comun/tarjeta.dart';
+import '../guiado/consejo.dart';
 import '../providers.dart';
 import '../apps/apps_sin_uso_page.dart';
 import '../apps/cache_page.dart';
@@ -39,6 +40,7 @@ class RevisionPage extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
               children: [
+                const ConsejoGuiado('Cada recomendación tiene un botón que te lleva al lugar exacto para resolverla. Empieza por las rojas.'),
                 Entrada(indice: 0, child: _Puntuacion(value, alRevisar: () => _revisarDeNuevo(ref))),
                 const SizedBox(height: 16),
                 if (value.pendientes.isNotEmpty) ...[

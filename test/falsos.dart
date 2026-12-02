@@ -20,6 +20,7 @@ class DispositivoFalso implements ServicioDispositivo {
         sensores: ['Acelerómetro', 'Giroscopio', 'Proximidad', 'Luz ambiental', 'Huella'],
         refrescoHz: 120,
         abis: ['arm64-v8a'],
+        refrescoMaxHz: 120,
       );
 
   @override
@@ -118,6 +119,11 @@ class AppsFalso implements ServicioApps {
   @override
   Future<void> abrirInfoApp(String paquete) async => infoAbierta.add(paquete);
   final desinstaladas = <String>[];
+  @override
+  Future<List<UsoApp>> juegos() async => const [
+        UsoApp(paquete: 'com.ejemplo.juego', nombre: 'Juego', tiempoPrimerPlanoMs: 0),
+        UsoApp(paquete: 'com.ejemplo.carreras', nombre: 'Carreras', tiempoPrimerPlanoMs: 0),
+      ];
 
   /// Paquetes en los que el usuario toca "Cancelar" en el diálogo del sistema.
   final cancelar = <String>{};
@@ -237,6 +243,41 @@ class CacheFalsa implements ServicioCache {
   DispositivoFalso? dispositivo;
   RevisionFalsa? revision;
   final ejecutados = <ComandoShizuku>[];
+
+  /// Ajustes del sistema simulados (como los dejó el fabricante).
+  final sistema = <String, String?>{
+    'global:animator_duration_scale': '1.0',
+    'global:transition_animation_scale': '1.0',
+    'global:window_animation_scale': '1.0',
+    'global:mobile_data_always_on': '1',
+    'global:private_dns_mode': 'opportunistic',
+    'global:low_power': '0',
+    'system:peak_refresh_rate': '120',
+  };
+  final escritos = <String>[];
+  final modos = <String, String>{};
+
+  @override
+  Future<Map<String, String?>?> leerAjustes(List<String> claves) async =>
+      estadoInicial.permitido ? {for (final c in claves) c: sistema[c]} : null;
+
+  @override
+  Future<bool> escribirAjuste(String clave, String? valor) async {
+    if (!estadoInicial.permitido) return false;
+    escritos.add('$clave=$valor');
+    if (valor == null) {
+      sistema.remove(clave);
+    } else {
+      sistema[clave] = valor;
+    }
+    return true;
+  }
+
+  @override
+  Future<bool> modoJuego(String paquete, String modo) async {
+    modos[paquete] = modo;
+    return true;
+  }
 
   @override
   Future<ResultadoComando> ejecutar(ComandoShizuku c) async {

@@ -18,8 +18,8 @@ class OptimoApp extends ConsumerWidget {
       navigatorKey: navigatorKey,
       title: 'Optimo',
       debugShowCheckedModeBanner: false,
-      theme: temaOptimo(Brightness.light),
-      darkTheme: temaOptimo(Brightness.dark),
+      theme: temaOptimo(Brightness.light, AcentoNeon.values[a.acento.index]),
+      darkTheme: temaOptimo(Brightness.dark, AcentoNeon.values[a.acento.index]),
       themeMode: switch (a.tema) {
         ModoTema.sistema => ThemeMode.system,
         ModoTema.claro => ThemeMode.light,

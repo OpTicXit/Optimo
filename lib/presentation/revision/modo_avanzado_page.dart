@@ -6,6 +6,7 @@ import '../../core/tema.dart';
 import '../../domain/entidades.dart';
 import '../../domain/servicios.dart';
 import '../providers.dart';
+import '../sistema/sistema_page.dart';
 
 const comandoAdb = 'adb shell pm grant com.opticxit.optimo android.permission.WRITE_SECURE_SETTINGS';
 const comandoRevocar = 'adb shell pm revoke com.opticxit.optimo android.permission.WRITE_SECURE_SETTINGS';
@@ -69,6 +70,15 @@ class _ModoAvanzadoPageState extends ConsumerState<ModoAvanzadoPage> with Widget
             ),
           ),
           const SizedBox(height: 16),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.tune),
+            title: const Text('Más ajustes del sistema'),
+            subtitle: const Text('Perfiles para juegos, uso diario y ahorro; modo de juego, red y pantalla (con Shizuku).'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SistemaPage())),
+          ),
+          const SizedBox(height: 12),
           if (activo) ...[
             Text('Velocidad de las animaciones', style: t.textTheme.titleMedium),
             const SizedBox(height: 8),

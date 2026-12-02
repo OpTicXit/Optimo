@@ -45,6 +45,8 @@ class Miniatura extends ConsumerWidget {
               height: lado,
               fit: BoxFit.cover,
               gaplessPlayback: true,
+              // decodificar al tamaño en pantalla ahorra memoria y tiempo en listas largas
+              cacheWidth: px,
             ),
           _ => fondo,
         },

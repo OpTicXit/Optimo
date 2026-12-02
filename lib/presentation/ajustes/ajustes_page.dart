@@ -5,7 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/ajustes.dart';
 import '../novedades/novedades_page.dart';
+import '../../core/tema.dart';
+import '../guiado/asistente_page.dart';
 import '../providers.dart';
+import '../soporte/soporte_page.dart';
 import '../revision/modo_avanzado_page.dart';
 
 const urlPrivacidad = 'https://opticxit.github.io/Optimo/privacy.html';
@@ -67,7 +70,68 @@ class AjustesPage extends ConsumerWidget {
               ),
             ),
           ),
+          titulo('Ayuda'),
+          SwitchListTile(
+            secondary: const Icon(Icons.assistant_navigation),
+            title: const Text('Modo guiado'),
+            subtitle: const Text('Asistente paso a paso y consejos en cada pantalla.'),
+            value: a.modoGuiado,
+            onChanged: (v) => n.cambiar((x) => x.copyWith(modoGuiado: v)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.route_outlined),
+            title: const Text('Abrir el asistente'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AsistentePage())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.support_agent),
+            title: const Text('Soporte por WhatsApp'),
+            subtitle: const Text(numeroSoporteVisible),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SoportePage())),
+          ),
           titulo('Apariencia'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Color neón', style: t.textTheme.bodyMedium),
+              const SizedBox(height: 10),
+              Row(children: [
+                for (final ac in Acento.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 14),
+                    child: Semantics(
+                      button: true,
+                      selected: a.acento == ac,
+                      label: 'Color ${coloresNeon[AcentoNeon.values[ac.index]]!.nombre}',
+                      child: GestureDetector(
+                        onTap: () => n.cambiar((x) => x.copyWith(acento: ac)),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: coloresNeon[AcentoNeon.values[ac.index]]!.oscuro,
+                            border: Border.all(
+                              color: a.acento == ac ? t.colorScheme.onSurface : Colors.transparent,
+                              width: 3,
+                            ),
+                            boxShadow: a.acento == ac
+                                ? [BoxShadow(color: coloresNeon[AcentoNeon.values[ac.index]]!.oscuro.withValues(alpha: 0.6), blurRadius: 14)]
+                                : null,
+                          ),
+                          child: a.acento == ac ? const Icon(Icons.check, color: Colors.black) : null,
+                        ),
+                      ),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: 6),
+              Text(coloresNeon[AcentoNeon.values[a.acento.index]]!.nombre, style: t.textTheme.bodySmall),
+            ]),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SegmentedButton<ModoTema>(

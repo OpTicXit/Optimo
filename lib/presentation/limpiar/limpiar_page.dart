@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../comun/tarjeta.dart';
+import '../guiado/consejo.dart';
 import '../providers.dart';
 import 'categorias_page.dart';
 import 'duplicados_page.dart';
 import 'grandes_page.dart';
 import 'meses_page.dart';
+import '../sistema/sistema_page.dart';
 import '../mantenimiento/mantenimiento_page.dart';
 
 class _Herramienta {
@@ -27,6 +29,8 @@ class LimpiarPage extends ConsumerWidget {
     final herramientas = [
       const _Herramienta(Icons.build_circle_outlined, 'Mantenimiento completo',
           'Analiza todo el teléfono, aplica lo recomendado y mide el antes y el después.', MantenimientoPage()),
+      const _Herramienta(Icons.tune, 'Ajustes del sistema (Shizuku)',
+          'Perfiles para juegos, uso diario y ahorro; modo de juego, red y pantalla.', SistemaPage()),
       const _Herramienta(Icons.donut_large, 'Almacenamiento por categorías',
           'Cuánto ocupan tus fotos, videos, audio, documentos y descargas.', CategoriasPage()),
       _Herramienta(Icons.file_present_outlined, 'Archivos grandes',
@@ -48,6 +52,8 @@ class LimpiarPage extends ConsumerWidget {
             'Revisa y decide tú. Optimo te muestra lo que ocupa espacio; Android te pide confirmar antes de borrar.',
             style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
           ),
+          const SizedBox(height: 12),
+          const ConsejoGuiado('¿No sabes por dónde empezar? "Mantenimiento completo" lo revisa todo y te dice qué hacer.'),
           const SizedBox(height: 12),
           for (final (i, h) in herramientas.indexed) ...[
             Entrada(

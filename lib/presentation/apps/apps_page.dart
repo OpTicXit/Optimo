@@ -8,6 +8,7 @@ import '../../core/formato.dart';
 import '../../core/tema.dart';
 import '../../domain/entidades.dart';
 import '../comun/tarjeta.dart';
+import '../guiado/consejo.dart';
 import '../providers.dart';
 
 enum _Orden { tiempo, tamano }
@@ -64,6 +65,7 @@ class _AppsPageState extends ConsumerState<AppsPage> with WidgetsBindingObserver
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
+          const ConsejoGuiado('Toca una app para abrir su página en Ajustes: ahí puedes borrar su caché o desinstalarla.'),
           Row(children: [
             SegmentedButton<PeriodoUso>(
               showSelectedIcon: false,

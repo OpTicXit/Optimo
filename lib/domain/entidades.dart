@@ -238,6 +238,7 @@ class Hardware {
     required this.sensores,
     required this.refrescoHz,
     required this.abis,
+    this.refrescoMaxHz = 0,
   });
   final int nucleos;
   final List<int> frecuenciasMhz;
@@ -246,6 +247,9 @@ class Hardware {
   final List<String> sensores;
   final double refrescoHz;
   final List<String> abis;
+
+  /// Máxima tasa de refresco que admite la pantalla.
+  final double refrescoMaxHz;
 
   int? get frecuenciaMaxMhz => frecuenciasMhz.isEmpty ? null : frecuenciasMhz.reduce((a, b) => a > b ? a : b);
 }

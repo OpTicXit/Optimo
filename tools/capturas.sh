@@ -11,4 +11,4 @@ sleep 1
 node tools/capturar.js http://localhost:8765 store/capturas \
   "01-panel|tab=0|2.5" "02-limpiar|tab=1|2.5" "03-archivos-grandes|ruta=grandes|2.5" \
   "04-duplicadas|ruta=duplicados|2.5" "05-uso-de-apps|tab=2|2.5" "06-historial|tab=3|2.5" \
-  "07-categorias|ruta=categorias|2.5" "08-modo-oscuro|tab=0&tema=oscuro|2.5" "09-revision|ruta=revision|2.5" "10-mantenimiento|ruta=mantenimiento|2.5"
+  "07-categorias|ruta=categorias|2.5" "08-modo-oscuro|tab=0&tema=oscuro|2.5" "09-revision|ruta=revision|2.5" "10-mantenimiento|ruta=mantenimiento|2.5" "11-mantenimiento-oscuro|ruta=mantenimiento\&acento=azul|2.5" "12-perfiles|ruta=sistema|2.5" "13-soporte|ruta=soporte\&acento=rosa|2.5" "14-asistente|ruta=asistente\&guiado=1|2.5"

@@ -10,6 +10,7 @@ import 'package:optimo/domain/logica/mantenimiento.dart';
 import 'package:optimo/domain/logica/meses.dart';
 import 'package:optimo/domain/logica/novedades.dart';
 import 'package:optimo/domain/logica/release_github.dart';
+import 'package:optimo/domain/logica/perfiles.dart';
 import 'package:optimo/domain/servicios.dart';
 
 const gb = 1024 * 1024 * 1024, mb = 1024 * 1024;
@@ -277,6 +278,53 @@ void main() {
       expect(leerRelease(release(pre: true)), isNull);
       expect(leerRelease(release(tag: 'prueba-4')), isNull);
       expect(leerRelease(release(archivos: ['optimo-1.3.0-play.apk'])), isNull);
+    });
+  });
+
+  group('perfiles del sistema', () {
+    const orig = {ClaveSistema.datosSiempre: '1', ClaveSistema.refrescoMin: null, ClaveSistema.ahorro: '0'};
+    Map<String, String?> mapa(List<CambioAjuste> l) => {for (final c in l) c.clave: c.valor};
+
+    test('juegos fija el refresco al máximo, sin ahorro y datos listos', () {
+      final m = mapa(cambiosDePerfil(Perfil.juegos, refrescoMaxHz: 120, originales: orig));
+      expect(m[ClaveSistema.refrescoMax], '120');
+      expect(m[ClaveSistema.refrescoMin], '120');
+      expect(m[ClaveSistema.ahorro], '0');
+      expect(m[ClaveSistema.datosSiempre], '1');
+      expect(m[ClaveSistema.animador], '0.5');
+    });
+    test('en pantallas de 60 Hz no toca el refresco', () {
+      final m = mapa(cambiosDePerfil(Perfil.juegos, refrescoMaxHz: 60, originales: orig));
+      expect(m.containsKey(ClaveSistema.refrescoMax), isFalse);
+    });
+    test('ahorro baja a 60 Hz y activa el ahorro de Android', () {
+      final m = mapa(cambiosDePerfil(Perfil.ahorro, refrescoMaxHz: 120, originales: orig));
+      expect(m[ClaveSistema.refrescoMax], '60');
+      expect(m[ClaveSistema.ahorro], '1');
+      expect(m[ClaveSistema.datosSiempre], '0');
+    });
+    test('diario devuelve el mínimo y los datos a sus valores originales', () {
+      final m = mapa(cambiosDePerfil(Perfil.diario, refrescoMaxHz: 120, originales: orig));
+      expect(m[ClaveSistema.refrescoMin], isNull);
+      expect(m.containsKey(ClaveSistema.refrescoMin), isTrue);
+      expect(m[ClaveSistema.datosSiempre], '1');
+    });
+    test('DNS: cambiar y reconocer el proveedor', () {
+      final m = mapa(cambiosDns(OpcionDns.cloudflare, const {}));
+      expect(m[ClaveSistema.dnsModo], 'hostname');
+      expect(m[ClaveSistema.dnsServidor], 'one.one.one.one');
+      expect(dnsActual(m), OpcionDns.cloudflare);
+      expect(dnsActual(const {ClaveSistema.dnsModo: 'off'}), OpcionDns.desactivado);
+      expect(dnsActual(const {ClaveSistema.dnsModo: 'opportunistic'}), OpcionDns.original);
+    });
+    test('restaurar vuelve exactamente a lo guardado, incluidos los valores vacíos', () {
+      final r = mapa(cambiosRestaurar(const {ClaveSistema.animador: '1.0', ClaveSistema.refrescoMin: null}));
+      expect(r, {ClaveSistema.animador: '1.0', ClaveSistema.refrescoMin: null});
+    });
+    test('los textos de cada perfil dicen lo que cuesta', () {
+      for (final p in Perfil.values) {
+        expect(describirPerfil(p, refrescoMaxHz: 120).costo, isNotEmpty);
+      }
     });
   });
 }

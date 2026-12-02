@@ -49,6 +49,7 @@ class ServicioDispositivoCanal implements ServicioDispositivo {
       sensores: [for (final x in (m['sensores'] as List<Object?>? ?? const [])) x! as String],
       refrescoHz: (m['refrescoHz'] as num?)?.toDouble() ?? 0,
       abis: [for (final x in (m['abis'] as List<Object?>? ?? const [])) x! as String],
+      refrescoMaxHz: (m['refrescoMaxHz'] as num?)?.toDouble() ?? 0,
     );
   }
 
@@ -151,6 +152,21 @@ class ServicioAppsCanal implements ServicioApps {
 
   @override
   Future<void> abrirInfoApp(String paquete) => canalAcciones.invokeMethod('abrirInfoApp', {'paquete': paquete});
+
+  @override
+  Future<List<UsoApp>> juegos() async {
+    final l = await canalApps.invokeListMethod<Object?>('juegos') ?? [];
+    return [
+      for (final o in l)
+        if (o case final Map<Object?, Object?> m)
+          UsoApp(
+            paquete: m['paquete']! as String,
+            nombre: m['nombre'] as String? ?? m['paquete']! as String,
+            tiempoPrimerPlanoMs: 0,
+            icono: m['icono'] as Uint8List?,
+          ),
+    ];
+  }
 
   @override
   Future<bool> desinstalar(String paquete) async =>

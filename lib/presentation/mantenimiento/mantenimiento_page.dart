@@ -11,6 +11,7 @@ import '../limpiar/duplicados_page.dart';
 import '../limpiar/grandes_page.dart';
 import '../limpiar/meses_page.dart';
 import '../revision/revision_page.dart';
+import '../guiado/consejo.dart';
 import 'mantenimiento_notifier.dart';
 
 /// Mantenimiento completo: analiza el teléfono, aplica lo recomendado y muestra el antes y el después.
@@ -48,6 +49,7 @@ class _Inicio extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        const ConsejoGuiado('Tranquilo: Optimo no cambia nada sin preguntarte. Primero analiza y luego tú eliges qué aplicar.'),
         Icon(Icons.build_circle_outlined, size: 80, color: t.colorScheme.primary),
         const SizedBox(height: 16),
         Text('Revisa todo y aplica lo recomendado', textAlign: TextAlign.center, style: t.textTheme.titleLarge),

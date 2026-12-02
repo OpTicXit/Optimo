@@ -6,6 +6,7 @@ import '../../core/formato.dart';
 import '../../core/tema.dart';
 import '../../domain/entidades.dart';
 import '../comun/tarjeta.dart';
+import '../guiado/consejo.dart';
 import '../providers.dart';
 
 const nombresOrigen = {
@@ -62,6 +63,7 @@ class HistorialPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
+          const ConsejoGuiado('Aquí queda cada limpieza que haces con Optimo, con cuánto espacio liberaste.'),
           Tarjeta(
             titulo: 'Espacio liberado en total',
             icono: Icons.eco_outlined,

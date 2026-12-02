@@ -8,16 +8,27 @@ import '../../core/formato.dart';
 import '../../core/tema.dart';
 import '../../domain/entidades.dart';
 import '../ajustes/ajustes_page.dart';
-import '../comun/tarjeta.dart';
-import '../limpiar/categorias_page.dart';
-import '../providers.dart';
-import '../novedades/novedades_page.dart';
 import '../apps/cache_page.dart';
+import '../comun/logo.dart';
+import '../comun/tarjeta.dart';
+import '../guiado/asistente_page.dart';
+import '../guiado/consejo.dart';
+import '../limpiar/categorias_page.dart';
+import '../limpiar/duplicados_page.dart';
 import '../mantenimiento/mantenimiento_notifier.dart';
 import '../mantenimiento/mantenimiento_page.dart';
+import '../novedades/novedades_page.dart';
+import '../providers.dart';
 import '../revision/revision_page.dart';
+import '../soporte/soporte_page.dart';
 
-/// Panel: almacenamiento, batería, RAM (informativa) y datos del equipo.
+void _ir(BuildContext context, Widget pagina) =>
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => pagina));
+
+/// Dashboard: salud del teléfono, indicadores rápidos, accesos directos y detalle por área.
+///
+/// Rendimiento: cada tarjeta escucha solo su propio dato (la batería y la RAM se releen cada
+/// 20 s sin reconstruir el resto) y los gráficos van en su propia capa de dibujo.
 class PanelPage extends ConsumerStatefulWidget {
   const PanelPage({super.key});
 
@@ -31,7 +42,6 @@ class _PanelPageState extends ConsumerState<PanelPage> {
   @override
   void initState() {
     super.initState();
-    // La batería y la RAM cambian solas: se releen cada 20 s mientras el panel está abierto.
     _timer = Timer.periodic(const Duration(seconds: 20), (_) {
       ref
         ..invalidate(bateriaProvider)
@@ -57,78 +67,360 @@ class _PanelPageState extends ConsumerState<PanelPage> {
 
   @override
   Widget build(BuildContext context) {
-    final liberado = ref.watch(totalLiberadoProvider);
+    final guiado = ref.watch(ajustesProvider.select((a) => a.modoGuiado));
+    final hayVersion = ref.watch(actualizacionProvider.select((a) => a.value?.disponible ?? false));
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Optimo'),
-        actions: [
-          IconButton(
-            tooltip: 'Ajustes',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AjustesPage())),
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _refrescar,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          children: [
-            if (ref.watch(actualizacionProvider).value?.disponible ?? false) ...[
-              Card(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                child: ListTile(
-                  leading: const Icon(Icons.system_update),
-                  title: const Text('Hay una versión nueva de Optimo'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => buscarActualizaciones(context, ref),
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: _refrescar,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            children: [
+              const _Encabezado(),
+              const SizedBox(height: 14),
+              if (hayVersion) ...[
+                Card(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  child: ListTile(
+                    leading: const Icon(Icons.system_update),
+                    title: const Text('Hay una versión nueva de Optimo'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => buscarActualizaciones(context, ref),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 12),
+              ],
+              if (guiado) ...[
+                const Entrada(indice: 0, child: _TarjetaAsistente()),
+                const SizedBox(height: 12),
+              ],
+              const Entrada(indice: 0, child: _Salud()),
               const SizedBox(height: 12),
+              const Entrada(indice: 1, child: _Indicadores()),
+              const SizedBox(height: 12),
+              const Entrada(indice: 2, child: _Accesos()),
+              const SizedBox(height: 16),
+              const ConsejoGuiado('Desliza hacia abajo para actualizar los datos. Toca cualquier tarjeta para ver el detalle.'),
+              const Entrada(indice: 3, child: _TarjetaAlmacenamiento()),
+              const SizedBox(height: 12),
+              const Entrada(indice: 4, child: _TarjetaHistorialMini()),
+              const SizedBox(height: 12),
+              const Entrada(indice: 5, child: _TarjetaBateria()),
+              const SizedBox(height: 12),
+              const Entrada(indice: 6, child: _TarjetaMemoria()),
+              const SizedBox(height: 12),
+              const Entrada(indice: 7, child: _TarjetaDispositivo()),
             ],
-            Entrada(
-              indice: 0,
-              child: Card(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                  leading: const Icon(Icons.build_circle, size: 36),
-                  title: const Text('Mantenimiento completo', style: TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: const Text('Analiza todo el teléfono y aplica lo recomendado'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const MantenimientoPage())),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _saludo(DateTime ahora) => ahora.hour < 12 ? 'Buenos días' : (ahora.hour < 19 ? 'Buenas tardes' : 'Buenas noches');
+
+class _Encabezado extends StatelessWidget {
+  const _Encabezado();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Row(children: [
+      const LogoOptimo(tamano: 44),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Optimo', style: t.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -0.3)),
+          Text(_saludo(DateTime.now()), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+        ]),
+      ),
+      IconButton(tooltip: 'Soporte', icon: const Icon(Icons.support_agent), onPressed: () => _ir(context, const SoportePage())),
+      IconButton(tooltip: 'Ajustes', icon: const Icon(Icons.settings_outlined), onPressed: () => _ir(context, const AjustesPage())),
+    ]);
+  }
+}
+
+class _TarjetaAsistente extends StatelessWidget {
+  const _TarjetaAsistente();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Card(
+      color: t.colorScheme.secondaryContainer,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _ir(context, const AsistentePage()),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(children: [
+            Icon(Icons.assistant_navigation, size: 36, color: t.colorScheme.secondary),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('¿Qué quieres hacer hoy?', style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                const Text('Te guiamos paso a paso: liberar espacio, más fluidez, batería o ayuda.'),
+              ]),
+            ),
+            const Icon(Icons.chevron_right),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Puntuación de salud con anillo neón y botón de mantenimiento.
+class _Salud extends ConsumerWidget {
+  const _Salud();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context);
+    final r = ref.watch(revisionProvider);
+    final p = r.value?.puntuacion;
+    final color = p == null ? t.colorScheme.primary : colorPuntuacion(p);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [t.colorScheme.primary.withValues(alpha: 0.18), t.colorScheme.secondary.withValues(alpha: 0.08)],
+        ),
+        border: Border.all(color: t.colorScheme.primary.withValues(alpha: 0.35)),
+        boxShadow: brilloNeon(context, intensidad: 0.7),
+      ),
+      padding: const EdgeInsets.all(18),
+      child: Column(children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _ir(context, const RevisionPage()),
+          child: Row(children: [
+            RepaintBoundary(
+              child: SizedBox(
+                width: 108,
+                height: 108,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: (p ?? 0) / 100),
+                  duration: const Duration(milliseconds: 900),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, _) => Stack(alignment: Alignment.center, children: [
+                    SizedBox.expand(
+                      child: CircularProgressIndicator(
+                        value: p == null ? null : v,
+                        strokeWidth: 10,
+                        strokeCap: StrokeCap.round,
+                        color: color,
+                        backgroundColor: t.colorScheme.surfaceContainerHighest,
+                      ),
+                    ),
+                    Text(p == null ? '…' : '${(v * 100).round()}',
+                        style: t.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900, color: color)),
+                  ]),
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            const Entrada(indice: 0, child: TarjetaRevision()),
-            const SizedBox(height: 12),
-            const Entrada(indice: 1, child: _TarjetaAlmacenamiento()),
-            const SizedBox(height: 12),
-            if (liberado > 0) ...[
-              Entrada(
-                indice: 1,
-                child: Card(
-                  color: Theme.of(context).colorScheme.secondaryContainer,
-                  child: ListTile(
-                    leading: const Icon(Icons.eco_outlined),
-                    title: Text('Has liberado ${fmtBytes(liberado)} con Optimo'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => ref.read(pestanaProvider.notifier).ir(3),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Revisión del teléfono', style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text(switch (r) {
+                  AsyncData(:final value) when value.pendientes.isEmpty => 'Todo en orden.',
+                  AsyncData(:final value) => '${value.pendientes.length} recomendaciones para que funcione mejor.',
+                  AsyncError() => 'Toca para revisar tu teléfono.',
+                  _ => 'Revisando…',
+                }),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => _ir(context, const MantenimientoPage()),
+            icon: const Icon(Icons.build_circle),
+            label: const Text('Mantenimiento completo'),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Seis indicadores en cuadrícula. Cada uno escucha solo su dato.
+class _Indicadores extends ConsumerWidget {
+  const _Indicadores();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final alm = ref.watch(almacenamientoProvider).value;
+    final mem = ref.watch(memoriaProvider).value;
+    final bat = ref.watch(bateriaProvider).value;
+    final liberado = ref.watch(totalLiberadoProvider);
+    final apps = ref.watch(apps30DiasProvider).value;
+    final cache = apps?.fold<int>(0, (s, a) => s + (a.bytesCache ?? 0));
+    final items = [
+      (Icons.sd_storage_outlined, 'Libre', alm == null ? '—' : fmtBytes(alm.libre),
+          alm == null ? null : colorUso(alm.fraccionUsada)),
+      (Icons.memory, 'RAM en uso', mem == null ? '—' : fmtPct(mem.fraccionEnUso), null),
+      (Icons.battery_std, 'Batería', bat == null || bat.nivel < 0 ? '—' : '${bat.nivel} %',
+          bat == null ? null : (bat.nivel <= 15 ? Paleta.coral : Paleta.menta)),
+      (Icons.thermostat, 'Temperatura', bat == null ? '—' : '${bat.temperaturaC.toStringAsFixed(0)} °C',
+          bat == null ? null : (bat.temperaturaC >= 42 ? Paleta.coral : (bat.temperaturaC >= 38 ? Paleta.ambar : Paleta.menta))),
+      (Icons.cached, 'Caché', cache == null || cache == 0 ? '—' : fmtBytes(cache), null),
+      (Icons.eco_outlined, 'Liberado', liberado == 0 ? '0 B' : fmtBytes(liberado), Paleta.menta),
+    ];
+    return GridView.count(
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 1.05,
+      children: [for (final (icono, etiqueta, valor, color) in items) _Indicador(icono, etiqueta, valor, color)],
+    );
+  }
+}
+
+class _Indicador extends StatelessWidget {
+  const _Indicador(this.icono, this.etiqueta, this.valor, this.color);
+  final IconData icono;
+  final String etiqueta, valor;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final c = color ?? t.colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: t.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.withValues(alpha: 0.30)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Icon(icono, size: 20, color: c),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(valor, style: t.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+        ),
+        Text(etiqueta, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+      ]),
+    );
+  }
+}
+
+/// Accesos directos a lo más usado.
+class _Accesos extends ConsumerWidget {
+  const _Accesos();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context);
+    final items = <(IconData, String, VoidCallback)>[
+      (Icons.cleaning_services, 'Limpiar', () => ref.read(pestanaProvider.notifier).ir(1)),
+      (Icons.collections_outlined, 'Duplicadas', () => _ir(context, const DuplicadosPage())),
+      (Icons.cached, 'Caché', () => _ir(context, const CachePage())),
+      (Icons.apps, 'Apps', () => ref.read(pestanaProvider.notifier).ir(2)),
+      (Icons.support_agent, 'Soporte', () => _ir(context, const SoportePage())),
+    ];
+    return Row(children: [
+      for (final (icono, texto, accion) in items)
+        Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: accion,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: t.colorScheme.primaryContainer,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: t.colorScheme.primary.withValues(alpha: 0.35)),
+                  ),
+                  child: Icon(icono, color: t.colorScheme.primary, size: 22),
+                ),
+                const SizedBox(height: 6),
+                Text(texto, style: t.textTheme.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ]),
+            ),
+          ),
+        ),
+    ]);
+  }
+}
+
+/// Espacio liberado en los últimos 6 meses (mini gráfico).
+class _TarjetaHistorialMini extends ConsumerWidget {
+  const _TarjetaHistorialMini();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context);
+    final h = ref.watch(historialProvider);
+    final total = ref.watch(totalLiberadoProvider);
+    final ahora = DateTime.now();
+    final meses = [for (var i = 5; i >= 0; i--) DateTime(ahora.year, ahora.month - i)];
+    final valores = [
+      for (final m in meses)
+        h.where((r) => r.fecha.year == m.year && r.fecha.month == m.month).fold<int>(0, (s, r) => s + r.bytes).toDouble(),
+    ];
+    final maximo = valores.fold<double>(0, (a, b) => a > b ? a : b);
+    return Tarjeta(
+      titulo: 'Espacio liberado',
+      icono: Icons.eco_outlined,
+      alTocar: () => ref.read(pestanaProvider.notifier).ir(3),
+      accion: Text(fmtBytes(total), style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: t.colorScheme.primary)),
+      child: total == 0
+          ? const Text('Aún no liberas espacio con Optimo. Empieza por Limpiar o el mantenimiento completo.')
+          : RepaintBoundary(
+              child: SizedBox(
+                height: 90,
+                child: BarChart(
+                  BarChartData(
+                    maxY: maximo == 0 ? 1 : maximo * 1.2,
+                    gridData: const FlGridData(show: false),
+                    borderData: FlBorderData(show: false),
+                    barTouchData: const BarTouchData(enabled: false),
+                    titlesData: FlTitlesData(
+                      leftTitles: const AxisTitles(),
+                      rightTitles: const AxisTitles(),
+                      topTitles: const AxisTitles(),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 18,
+                          getTitlesWidget: (v, meta) => SideTitleWidget(
+                            meta: meta,
+                            child: Text(mesesEs[meses[v.toInt()].month - 1].substring(0, 3), style: t.textTheme.labelSmall),
+                          ),
+                        ),
+                      ),
+                    ),
+                    barGroups: [
+                      for (var i = 0; i < valores.length; i++)
+                        BarChartGroupData(x: i, barRods: [
+                          BarChartRodData(
+                            toY: valores[i],
+                            width: 16,
+                            color: i == valores.length - 1 ? t.colorScheme.primary : t.colorScheme.primary.withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        ]),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-            ],
-            const Entrada(indice: 2, child: _TarjetaBateria()),
-            const SizedBox(height: 12),
-            const Entrada(indice: 3, child: _TarjetaMemoria()),
-            const SizedBox(height: 12),
-            const Entrada(indice: 4, child: _TarjetaDispositivo()),
-          ],
-        ),
-      ),
+            ),
     );
   }
 }

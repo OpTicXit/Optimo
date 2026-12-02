@@ -65,21 +65,28 @@ class _InicioPageState extends ConsumerState<InicioPage> with WidgetsBindingObse
     }
   }
 
+  final _visitadas = <int>{};
+
   @override
   Widget build(BuildContext context) {
     final i = ref.watch(pestanaProvider);
+    _visitadas.add(i);
     return Scaffold(
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
-        child: KeyedSubtree(
-          key: ValueKey(i),
-          child: switch (i) {
-            0 => const PanelPage(),
-            1 => const LimpiarPage(),
-            2 => const AppsPage(),
-            _ => const HistorialPage(),
-          },
-        ),
+      // Cada pestaña se construye la primera vez que se visita y luego se conserva (sin recrearla
+      // en cada cambio): cambiar de pestaña es instantáneo y no repite las consultas.
+      body: IndexedStack(
+        index: i,
+        children: [
+          for (var k = 0; k < 4; k++)
+            _visitadas.contains(k)
+                ? switch (k) {
+                    0 => const PanelPage(),
+                    1 => const LimpiarPage(),
+                    2 => const AppsPage(),
+                    _ => const HistorialPage(),
+                  }
+                : const SizedBox.shrink(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: i,
