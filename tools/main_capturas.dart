@@ -201,6 +201,9 @@ class _Actualizaciones implements ServicioActualizaciones {
   @override
   Future<bool> actualizar() async => true;
   @override
+  Future<ResultadoInstalacion> descargarEInstalar(EstadoActualizacion e, {void Function(double)? progreso}) async =>
+      ResultadoInstalacion.iniciada;
+  @override
   Future<void> abrirPaginaVersiones() async {}
 }
 

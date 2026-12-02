@@ -60,14 +60,39 @@ abstract class ServicioCache {
   Future<void> abrirShizuku({required bool instalado});
 }
 
+enum OrigenActualizacion { play, github, ninguno }
+
 class EstadoActualizacion {
-  const EstadoActualizacion({required this.disponible, required this.desdePlay, this.versionDisponible});
+  const EstadoActualizacion({
+    required this.disponible,
+    required this.desdePlay,
+    this.versionDisponible,
+    this.origen,
+    this.version,
+    this.notas,
+    this.tamano,
+    this.urlApk,
+  });
   final bool disponible;
 
-  /// false si la app no se instaló desde Google Play (versión de prueba).
+  /// false si la app no se instaló desde Google Play.
   final bool desdePlay;
   final int? versionDisponible;
+
+  /// De dónde llega la actualización (Play, el actualizador de GitHub o ninguno).
+  final OrigenActualizacion? origen;
+
+  /// "1.3.0" (variante GitHub).
+  final String? version;
+  final String? notas;
+  final int? tamano;
+  final String? urlApk;
+
+  OrigenActualizacion get via => origen ?? (desdePlay ? OrigenActualizacion.play : OrigenActualizacion.ninguno);
 }
+
+/// Resultado de intentar instalar una actualización descargada (variante GitHub).
+enum ResultadoInstalacion { iniciada, faltaPermiso, firmaDistinta, error }
 
 abstract class ServicioActualizaciones {
   /// (nombre, compilación), p. ej. ("1.1.0", "12").
@@ -76,6 +101,10 @@ abstract class ServicioActualizaciones {
 
   /// Actualización dentro de la app con Google Play.
   Future<bool> actualizar();
+
+  /// Variante GitHub: descarga el APK nuevo (con progreso 0-1) y abre el instalador de Android.
+  Future<ResultadoInstalacion> descargarEInstalar(EstadoActualizacion e, {void Function(double)? progreso}) async =>
+      ResultadoInstalacion.error;
 
   /// Abre la página de versiones (para las versiones de prueba).
   Future<void> abrirPaginaVersiones();

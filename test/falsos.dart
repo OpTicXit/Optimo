@@ -280,14 +280,38 @@ class CacheFalsa implements ServicioCache {
 }
 
 class ActualizacionesFalsas implements ServicioActualizaciones {
-  ActualizacionesFalsas({this.version = ('1.1.0', '2'), this.desdePlay = false, this.disponible = false});
+  ActualizacionesFalsas({
+    this.version = ('1.1.0', '2'),
+    this.desdePlay = false,
+    this.disponible = false,
+    this.github = false,
+    this.resultado = ResultadoInstalacion.iniciada,
+  });
   (String, String) version;
-  bool desdePlay, disponible;
-  var paginaAbierta = 0, actualizada = 0;
+  bool desdePlay, disponible, github;
+  ResultadoInstalacion resultado;
+  var paginaAbierta = 0, actualizada = 0, instaladas = 0;
   @override
   Future<(String, String)> versionActual() async => version;
   @override
-  Future<EstadoActualizacion> buscar() async => EstadoActualizacion(disponible: disponible, desdePlay: desdePlay);
+  Future<EstadoActualizacion> buscar() async => EstadoActualizacion(
+        disponible: disponible,
+        desdePlay: desdePlay,
+        origen: github ? OrigenActualizacion.github : null,
+        version: github ? '1.3.0' : null,
+        notas: github ? 'Actualizador integrado' : null,
+        tamano: github ? 55 * 1024 * 1024 : null,
+        urlApk: github ? 'https://example.invalid/optimo-1.3.0-github.apk' : null,
+      );
+  @override
+  Future<ResultadoInstalacion> descargarEInstalar(EstadoActualizacion e, {void Function(double)? progreso}) async {
+    for (final p in [0.25, 0.5, 1.0]) {
+      progreso?.call(p);
+    }
+    instaladas++;
+    return resultado;
+  }
+
   @override
   Future<bool> actualizar() async {
     actualizada++;

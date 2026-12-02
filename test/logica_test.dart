@@ -9,6 +9,7 @@ import 'package:optimo/domain/logica/duplicados.dart';
 import 'package:optimo/domain/logica/mantenimiento.dart';
 import 'package:optimo/domain/logica/meses.dart';
 import 'package:optimo/domain/logica/novedades.dart';
+import 'package:optimo/domain/logica/release_github.dart';
 import 'package:optimo/domain/servicios.dart';
 
 const gb = 1024 * 1024 * 1024, mb = 1024 * 1024;
@@ -251,6 +252,31 @@ void main() {
       expect(i.cacheLiberada, gb);
       expect(i.ramLiberada, 0);
       expect(i.cambioPuntuacion, 15);
+    });
+  });
+
+  group('release de GitHub', () {
+    Map<String, Object?> release({String tag = 'v1.3.0', bool pre = false, List<String> archivos = const ['optimo-1.3.0-github.apk', 'optimo-1.3.0-play.aab']}) => {
+          'tag_name': tag,
+          'prerelease': pre,
+          'draft': false,
+          'body': 'Novedades',
+          'assets': [
+            for (final n in archivos) {'name': n, 'browser_download_url': 'https://github.com/x/$n', 'size': 1000},
+          ],
+        };
+    test('encuentra el APK de la variante github', () {
+      final r = leerRelease(release())!;
+      expect(r.version, '1.3.0');
+      expect(r.urlApk, endsWith('optimo-1.3.0-github.apk'));
+      expect(r.notas, 'Novedades');
+      expect(hayVersionNueva(r, '1.2.1'), isTrue);
+      expect(hayVersionNueva(r, '1.3.0'), isFalse);
+    });
+    test('ignora pre-releases, tags raros y versiones sin APK de github', () {
+      expect(leerRelease(release(pre: true)), isNull);
+      expect(leerRelease(release(tag: 'prueba-4')), isNull);
+      expect(leerRelease(release(archivos: ['optimo-1.3.0-play.apk'])), isNull);
     });
   });
 }

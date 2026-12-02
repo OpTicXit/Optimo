@@ -81,5 +81,9 @@ class ServicioActualizacionesReal implements ServicioActualizaciones {
   }
 
   @override
+  Future<ResultadoInstalacion> descargarEInstalar(EstadoActualizacion e, {void Function(double)? progreso}) async =>
+      ResultadoInstalacion.error; // en Google Play no se instalan APK
+
+  @override
   Future<void> abrirPaginaVersiones() => launchUrl(Uri.parse(urlVersiones), mode: LaunchMode.externalApplication);
 }

@@ -470,4 +470,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Activar con Shizuku'), findsOneWidget);
   });
+
+  testWidgets('variante GitHub: avisa de la versión nueva, descarga e instala', (tester) async {
+    final m = await montar(tester, actualizaciones: ActualizacionesFalsas(github: true, disponible: true));
+    await tester.tap(find.text('Hay una versión nueva de Optimo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Optimo 1.3.0 disponible'), findsOneWidget);
+    expect(find.text('Actualizador integrado'), findsOneWidget);
+    await tester.tap(find.text('Descargar e instalar'));
+    await tester.pumpAndSettle();
+    expect(m.actualizaciones.instaladas, 1);
+    expect(find.text('Instalando'), findsOneWidget);
+  });
+
+  testWidgets('variante GitHub: si la firma no coincide lo explica y ofrece la página de versiones', (tester) async {
+    final m = await montar(
+      tester,
+      actualizaciones: ActualizacionesFalsas(github: true, disponible: true, resultado: ResultadoInstalacion.firmaDistinta),
+    );
+    await tester.tap(find.text('Hay una versión nueva de Optimo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Descargar e instalar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Firma distinta'), findsOneWidget);
+    await tester.tap(find.text('Abrir versiones'));
+    await tester.pumpAndSettle();
+    expect(m.actualizaciones.paginaAbierta, 1);
+  });
+
+  testWidgets('variante GitHub al día: dice que ya es la más reciente', (tester) async {
+    await montar(tester, actualizaciones: ActualizacionesFalsas(github: true));
+    await tester.tap(find.byTooltip('Ajustes'));
+    await tester.pumpAndSettle();
+    await verYTocar(tester, find.text('Buscar actualizaciones'));
+    expect(find.text('Tienes la versión más reciente.'), findsOneWidget);
+  });
 }
