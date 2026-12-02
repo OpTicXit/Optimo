@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.2.1",
+    "fecha": "2026-12-02",
+    "cambios": [
+      "Arreglado: si inicias Shizuku con Optimo abierto, ahora Optimo lo detecta al volver.",
+      "Modo avanzado: muestra el estado de Shizuku y permite dar el permiso y activarlo desde ahí, sin computadora."
+    ]
+  },
+  {
     "version": "1.2.0",
     "fecha": "2026-12-02",
     "cambios": [
