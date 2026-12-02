@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.4.0",
+    "fecha": "2026-12-02",
+    "cambios": [
+      "Nuevo diseño neón: elige verde, azul, rosa o morado en Ajustes.",
+      "Dashboard renovado: salud del teléfono, indicadores rápidos, accesos directos e historial.",
+      "Modo guiado: un asistente paso a paso y consejos en cada pantalla.",
+      "Soporte por WhatsApp con el mensaje listo.",
+      "Ajustes del sistema con Shizuku: perfiles para juegos, uso diario y ahorro; modo de juego, DNS privado, datos móviles y tasa de refresco. Todo se puede restaurar.",
+      "Más rápido: las pestañas se cargan una sola vez y las miniaturas usan menos memoria."
+    ]
+  },
+  {
     "version": "1.3.0",
     "fecha": "2026-12-02",
     "cambios": [

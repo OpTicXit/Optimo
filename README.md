@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Kotlin-canales%20nativos-7F52FF?logo=kotlin" alt="Kotlin">
   <img src="https://img.shields.io/badge/Riverpod-3-0F766E" alt="Riverpod">
   <img src="https://img.shields.io/badge/Shizuku-opcional-34D399" alt="Shizuku opcional">
-  <img src="https://img.shields.io/badge/pruebas-66-34D399" alt="59 pruebas">
+  <img src="https://img.shields.io/badge/pruebas-83-34D399" alt="59 pruebas">
 </p>
 
 <h3 align="center">Libera espacio y entiende tu teléfono, con datos reales.<br>Sin "boost" de RAM, sin alertas falsas de virus y sin permiso de internet.</h3>
@@ -22,6 +22,14 @@
 <p align="center"><b>Google Play:</b> próximamente &nbsp;·&nbsp; <a href="https://github.com/OpTicXit/Optimo/releases/latest">Descargar el APK</a> &nbsp;·&nbsp; <a href="https://opticxit.github.io/Optimo/privacy.html">Privacidad</a></p>
 
 ---
+
+## Novedades de la 1.4
+
+- **Diseño neón** con cuatro colores a elegir (verde, azul, rosa y morado) y el logo de Optimo en la app.
+- **Dashboard renovado:** salud del teléfono, seis indicadores, accesos directos e historial.
+- **Modo guiado:** asistente "¿Qué quieres hacer hoy?" con pasos simples y consejos en cada pantalla.
+- **Soporte por WhatsApp** con el mensaje listo (versión y modelo incluidos).
+- **Perfiles del sistema** para juegos, uso diario y ahorro, con restauración.
 
 ## ¿Por qué otro optimizador?
 
@@ -42,6 +50,9 @@ La mayoría de los "limpiadores" de Android viven de asustar: avisos de virus qu
 <table>
 <tr>
 <td width="50%" valign="top">
+
+### 🎮 Perfiles del sistema
+Con Shizuku: **Juegos**, **Uso diario** o **Ahorro de batería** con un toque. Cambian tasa de refresco, animaciones, datos móviles y ahorro; además, **modo de juego** de Android 12+ por juego y **DNS privado** (Cloudflare, Google, AdGuard, Quad9). Antes del primer cambio guarda los valores originales y los restaura cuando quieras.
 
 ### 🛠️ Mantenimiento completo
 Revisa el hardware (chip, núcleos, frecuencia, pantalla, sensores), la batería, el almacenamiento, el sistema, las apps y los archivos. Después te propone un plan, aplica solo lo que marques y termina con un **informe del antes y el después**: espacio libre, caché, RAM y puntuación.
@@ -91,13 +102,13 @@ Almacenamiento, batería (nivel, temperatura, salud, ciclos, voltaje), RAM e inf
 <td align="center"><img src="store/capturas/01-panel.png" width="210"><br><sub><b>Panel</b></sub></td>
 <td align="center"><img src="store/capturas/10-mantenimiento.png" width="210"><br><sub><b>Mantenimiento completo</b></sub></td>
 <td align="center"><img src="store/capturas/09-revision.png" width="210"><br><sub><b>Revisión del teléfono</b></sub></td>
-<td align="center"><img src="store/capturas/04-duplicadas.png" width="210"><br><sub><b>Duplicadas y parecidas</b></sub></td>
+<td align="center"><img src="store/capturas/14-asistente.png" width="210"><br><sub><b>Modo guiado</b></sub></td>
 </tr>
 <tr>
 <td align="center"><img src="store/capturas/03-archivos-grandes.png" width="210"><br><sub><b>Archivos grandes</b></sub></td>
 <td align="center"><img src="store/capturas/05-uso-de-apps.png" width="210"><br><sub><b>Uso de apps</b></sub></td>
-<td align="center"><img src="store/capturas/06-historial.png" width="210"><br><sub><b>Historial</b></sub></td>
-<td align="center"><img src="store/capturas/11-mantenimiento-oscuro.png" width="210"><br><sub><b>Tema oscuro</b></sub></td>
+<td align="center"><img src="store/capturas/12-perfiles.png" width="210"><br><sub><b>Perfiles del sistema</b></sub></td>
+<td align="center"><img src="store/capturas/08-modo-oscuro.png" width="210"><br><sub><b>Neón rosa</b></sub></td>
 </tr>
 </table>
 
@@ -137,6 +148,8 @@ Optimo solo le pide a Shizuku comandos de una **lista cerrada** que está en el 
 | `settings put global *_animation_scale` | Animaciones a 0,5x o 1x |
 | `am kill-all` | Cerrar apps en segundo plano |
 | `pm grant … WRITE_SECURE_SETTINGS` | Activar el modo avanzado sin PC |
+| `settings get/put/delete` (lista cerrada) | Perfiles: refresco, animaciones, datos móviles, DNS privado y ahorro |
+| `cmd game mode <modo> <paquete>` | Modo de juego de Android 12+ |
 
 </details>
 
@@ -277,7 +290,7 @@ assets/            novedades.json e íconos
 store/             textos, capturas y gráficos para Google Play
 docs/              política de privacidad (GitHub Pages)
 tools/             demo para capturas y generador de la portada
-test/              66 pruebas unitarias y de widgets
+test/              83 pruebas unitarias y de widgets
 ```
 
 </details>
