@@ -9,10 +9,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:optimo/app.dart';
 import 'package:optimo/data/almacen_local.dart';
+import 'package:optimo/domain/logica/bateria_salud.dart';
+import 'package:optimo/domain/logica/pantalla.dart';
 import 'package:optimo/domain/ajustes.dart';
 import 'package:optimo/domain/entidades.dart';
 import 'package:optimo/domain/logica/duplicados.dart';
 import 'package:optimo/domain/servicios.dart';
+import 'package:optimo/presentation/bateria/bateria_page.dart';
+import 'package:optimo/presentation/desarrollador/desarrollador_page.dart';
+import 'package:optimo/presentation/pantalla/pantalla_page.dart';
 import 'package:optimo/presentation/limpiar/categorias_page.dart';
 import 'package:optimo/presentation/limpiar/duplicados_page.dart';
 import 'package:optimo/presentation/limpiar/grandes_page.dart';
@@ -89,6 +94,27 @@ class _Dispositivo implements ServicioDispositivo {
         refrescoHz: 120,
         abis: ['arm64-v8a'],
         refrescoMaxHz: 120,
+      );
+  @override
+  Future<DetalleBateria> bateriaDetalle() async => DetalleBateria(
+        bateria: await bateria(),
+        capacidadDisenoMah: 4575,
+        cargaActualMah: 3200,
+        corrienteMa: 1450,
+      );
+  @override
+  Future<InfoPantalla> pantalla() async => const InfoPantalla(
+        anchoPx: 1080,
+        altoPx: 2400,
+        xdpi: 428.6,
+        ydpi: 427.2,
+        densidadDpi: 420,
+        refrescoHz: 120,
+        frecuencias: [60, 120],
+        hdr: ['HDR10', 'HLG'],
+        colorAmplio: true,
+        brillo: 128,
+        brilloAuto: true,
       );
   @override
   Future<InfoDispositivo> info() async => const InfoDispositivo(
@@ -278,6 +304,9 @@ void main() {
     'soporte' => const SoportePage(),
     'sistema' => const SistemaPage(),
     'asistente' => const AsistentePage(),
+    'desarrollador' => const DesarrolladorPage(),
+    'bateria' => const BateriaPage(),
+    'pantalla' => const PantallaPage(),
     _ => null,
   };
   if (ruta != null) {

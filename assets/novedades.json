@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.5.0",
+    "fecha": "2026-12-04",
+    "cambios": [
+      "Guía de opciones de desarrollador: qué vale la pena para juegos, red, batería y pantalla, qué depende de tu uso y qué no tocar. Con Shizuku, se cambian con un interruptor y se pueden restaurar.",
+      "Nueva sección Batería: estado en vivo, consumo, capacidad y desgaste estimados, avisos de temperatura y consejos para cuidarla.",
+      "Nueva sección Pantalla: prueba táctil por zonas, multitáctil, píxeles y manchas, y la frecuencia real en Hz.",
+      "Ajustes del toque: tiempo de mantener presionado, mostrar toques y qué revisar si la pantalla no responde bien.",
+      "Nuevas guías en el asistente: Jugar mejor y Revisar la pantalla.",
+      "Corregido: los indicadores del panel ya no se cortan en pantallas pequeñas."
+    ]
+  },
+  {
     "version": "1.4.0",
     "fecha": "2026-12-02",
     "cambios": [

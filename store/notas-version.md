@@ -1,6 +1,5 @@
-Novedades de la versión 1.4.0:
-• Diseño neón con colores a elegir y el logo de Optimo.
-• Dashboard renovado y modo guiado paso a paso.
-• Soporte por WhatsApp.
-• Perfiles para juegos, uso diario y ahorro (con Shizuku), con restauración.
-• Más rápido y con menos uso de memoria.
+Novedades de la versión 1.5.0:
+• Guía de opciones de desarrollador para juegos, red, batería y pantalla.
+• Batería: estado en vivo, desgaste estimado y consejos de cuidado.
+• Pantalla: prueba táctil, multitáctil, píxeles y frecuencia real.
+• Ajustes del toque y qué hacer si la pantalla falla.

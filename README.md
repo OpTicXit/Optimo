@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Kotlin-canales%20nativos-7F52FF?logo=kotlin" alt="Kotlin">
   <img src="https://img.shields.io/badge/Riverpod-3-0F766E" alt="Riverpod">
   <img src="https://img.shields.io/badge/Shizuku-opcional-34D399" alt="Shizuku opcional">
-  <img src="https://img.shields.io/badge/pruebas-83-34D399" alt="59 pruebas">
+  <img src="https://img.shields.io/badge/pruebas-111-34D399" alt="111 pruebas">
 </p>
 
 <h3 align="center">Libera espacio y entiende tu teléfono, con datos reales.<br>Sin "boost" de RAM, sin alertas falsas de virus y sin permiso de internet.</h3>
@@ -23,13 +23,18 @@
 
 ---
 
-## Novedades de la 1.4
+## Novedades de la 1.5
 
-- **Diseño neón** con cuatro colores a elegir (verde, azul, rosa y morado) y el logo de Optimo en la app.
-- **Dashboard renovado:** salud del teléfono, seis indicadores, accesos directos e historial.
-- **Modo guiado:** asistente "¿Qué quieres hacer hoy?" con pasos simples y consejos en cada pantalla.
-- **Soporte por WhatsApp** con el mensaje listo (versión y modelo incluidos).
-- **Perfiles del sistema** para juegos, uso diario y ahorro, con restauración.
+- **Guía de opciones de desarrollador:** qué vale la pena para juegos, red, batería y pantalla, qué depende de tu uso y qué no tocar. Con Shizuku se cambian con un interruptor y se restauran.
+- **Batería:** estado en vivo, consumo en mA, capacidad y desgaste estimados, avisos de temperatura y hábitos que de verdad la cuidan.
+- **Pantalla:** prueba táctil por zonas, multitáctil, píxeles y manchas, y la frecuencia real en Hz.
+- **Ajustes del toque:** tiempo de mantener presionado, mostrar toques y qué revisar si la pantalla no responde.
+
+<details>
+<summary>Novedades de la 1.4</summary>
+
+- Diseño neón con cuatro colores, dashboard renovado, modo guiado, soporte por WhatsApp y perfiles del sistema.
+</details>
 
 ## ¿Por qué otro optimizador?
 
@@ -48,6 +53,20 @@ La mayoría de los "limpiadores" de Android viven de asustar: avisos de virus qu
 ## Funciones
 
 <table>
+<tr>
+<td width="50%" valign="top">
+
+### 🕹️ Opciones de desarrollador, sin mitos
+Cada opción con su veredicto: **vale la pena** (animaciones a 0,5x, modo de juego, DNS privado, batería adaptable), **depende** (frecuencia máxima forzada, datos siempre activos, MSAA 4x) o **mejor no tocar** (límite de procesos, superposiciones de hardware, no mantener actividades). Qué hace, qué cuesta y, con Shizuku, un interruptor.
+
+</td>
+<td width="50%" valign="top">
+
+### 🔋 Batería y 📱 pantalla
+Batería en vivo con capacidad de fábrica, capacidad estimada y desgaste (solo si el teléfono lo informa bien). Pantalla con prueba táctil por zonas, multitáctil, colores para píxeles muertos y pantalla quemada, frecuencia real y ajustes del toque.
+
+</td>
+</tr>
 <tr>
 <td width="50%" valign="top">
 
@@ -109,6 +128,12 @@ Almacenamiento, batería (nivel, temperatura, salud, ciclos, voltaje), RAM e inf
 <td align="center"><img src="store/capturas/05-uso-de-apps.png" width="210"><br><sub><b>Uso de apps</b></sub></td>
 <td align="center"><img src="store/capturas/12-perfiles.png" width="210"><br><sub><b>Perfiles del sistema</b></sub></td>
 <td align="center"><img src="store/capturas/08-modo-oscuro.png" width="210"><br><sub><b>Neón rosa</b></sub></td>
+</tr>
+<tr>
+<td align="center"><img src="store/capturas/15-opciones-desarrollador.png" width="210"><br><sub><b>Opciones de desarrollador</b></sub></td>
+<td align="center"><img src="store/capturas/16-bateria.png" width="210"><br><sub><b>Batería</b></sub></td>
+<td align="center"><img src="store/capturas/17-pantalla.png" width="210"><br><sub><b>Pantalla</b></sub></td>
+<td align="center"><img src="store/capturas/13-soporte.png" width="210"><br><sub><b>Soporte</b></sub></td>
 </tr>
 </table>
 
