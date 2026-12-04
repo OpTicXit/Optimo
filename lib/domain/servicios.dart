@@ -1,4 +1,6 @@
 import 'entidades.dart';
+import 'logica/bateria_salud.dart';
+import 'logica/pantalla.dart';
 
 /// Contratos con la plataforma (Android). Las implementaciones reales usan
 /// canales nativos (data/); las pruebas usan versiones falsas.
@@ -8,6 +10,8 @@ abstract class ServicioDispositivo {
   Future<Bateria> bateria();
   Future<InfoDispositivo> info();
   Future<Hardware> hardware();
+  Future<DetalleBateria> bateriaDetalle();
+  Future<InfoPantalla> pantalla();
 }
 
 abstract class ServicioMedios {
@@ -123,7 +127,7 @@ abstract class ServicioActualizaciones {
 }
 
 /// Pantallas de Ajustes del sistema que Optimo puede abrir.
-enum AjusteSistema { desarrollador, accesibilidad, ahorroBateria, almacenamiento, actualizacion, infoDispositivo, fondo }
+enum AjusteSistema { desarrollador, accesibilidad, ahorroBateria, almacenamiento, actualizacion, infoDispositivo, fondo, pantalla, usoBateria, bluetooth }
 
 abstract class ServicioRevision {
   Future<EstadoSistema> estado();

@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 
 import '../domain/entidades.dart';
+import '../domain/logica/bateria_salud.dart';
+import '../domain/logica/pantalla.dart';
 import '../domain/servicios.dart';
 
 const canalDispositivo = MethodChannel('optimo/dispositivo');
@@ -24,8 +26,39 @@ class ServicioDispositivoCanal implements ServicioDispositivo {
   }
 
   @override
-  Future<Bateria> bateria() async {
-    final m = await canalDispositivo.invokeMapMethod<String, Object?>('bateria') ?? {};
+  Future<Bateria> bateria() async => _bateria(await canalDispositivo.invokeMapMethod<String, Object?>('bateria') ?? {});
+
+  @override
+  Future<DetalleBateria> bateriaDetalle() async {
+    final m = await canalDispositivo.invokeMapMethod<String, Object?>('bateriaDetalle') ?? {};
+    return DetalleBateria(
+      bateria: _bateria(m),
+      capacidadDisenoMah: (m['disenoMah'] as num?)?.toInt(),
+      cargaActualMah: normalizarCarga((m['cargaUah'] as num?)?.toInt()),
+      corrienteMa: normalizarCorriente((m['corrienteUa'] as num?)?.toInt()),
+    );
+  }
+
+  @override
+  Future<InfoPantalla> pantalla() async {
+    final m = await canalDispositivo.invokeMapMethod<String, Object?>('pantalla') ?? {};
+    double d(Object? v) => (v as num?)?.toDouble() ?? 0;
+    return InfoPantalla(
+      anchoPx: _i(m['anchoPx']),
+      altoPx: _i(m['altoPx']),
+      xdpi: d(m['xdpi']),
+      ydpi: d(m['ydpi']),
+      densidadDpi: _i(m['densidadDpi']),
+      refrescoHz: d(m['refrescoHz']),
+      frecuencias: [for (final f in (m['frecuencias'] as List<Object?>? ?? const [])) d(f)],
+      hdr: [for (final h in (m['hdr'] as List<Object?>? ?? const [])) h! as String],
+      colorAmplio: m['colorAmplio'] == true,
+      brillo: (m['brillo'] as num?)?.toInt(),
+      brilloAuto: m['brilloAuto'] as bool?,
+    );
+  }
+
+  Bateria _bateria(Map<String, Object?> m) {
     return Bateria(
       nivel: _i(m['nivel']),
       temperaturaC: (m['temperatura'] as num?)?.toDouble() ?? 0,

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/logica/bateria_salud.dart';
+import '../domain/logica/pantalla.dart';
 import '../domain/ajustes.dart';
 import '../domain/entidades.dart';
 import '../domain/logica/analizador.dart';
@@ -41,6 +43,11 @@ final almacenamientoProvider = FutureProvider<Almacenamiento>((ref) => ref.watch
 final memoriaProvider = FutureProvider<Memoria>((ref) => ref.watch(servicioDispositivoProvider).memoria());
 final bateriaProvider = FutureProvider<Bateria>((ref) => ref.watch(servicioDispositivoProvider).bateria());
 final infoProvider = FutureProvider<InfoDispositivo>((ref) => ref.watch(servicioDispositivoProvider).info());
+final pantallaProvider = FutureProvider<InfoPantalla>((ref) => ref.watch(servicioDispositivoProvider).pantalla());
+
+/// Se relee cada pocos segundos mientras la pantalla de batería está abierta.
+final detalleBateriaProvider =
+    FutureProvider.autoDispose<DetalleBateria>((ref) => ref.watch(servicioDispositivoProvider).bateriaDetalle());
 
 // --- permisos ---
 class PermisoMediosNotifier extends AsyncNotifier<EstadoPermiso> {

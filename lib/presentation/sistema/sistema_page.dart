@@ -8,7 +8,9 @@ import '../../domain/entidades.dart';
 import '../../domain/logica/perfiles.dart';
 import '../apps/cache_page.dart';
 import '../guiado/consejo.dart';
+import '../desarrollador/desarrollador_page.dart';
 import '../providers.dart';
+import 'ajustes_sistema.dart';
 
 final _hardwareProvider = FutureProvider<Hardware>((ref) => ref.watch(servicioDispositivoProvider).hardware());
 final _juegosProvider = FutureProvider<List<UsoApp>>((ref) => ref.watch(servicioAppsProvider).juegos());
@@ -37,27 +39,12 @@ class _SistemaPageState extends ConsumerState<SistemaPage> {
     if (mounted) setState(() => _valores = v);
   }
 
-  /// Guarda los valores actuales la primera vez, para poder restaurarlos.
-  Future<Map<String, String?>> _originales() async {
-    final a = ref.read(ajustesProvider);
-    if (a.originalesSistema != null) return a.originalesSistema!;
-    final v = _valores ?? await ref.read(servicioCacheProvider).leerAjustes(ClaveSistema.todas) ?? const {};
-    await ref.read(ajustesProvider.notifier).cambiar((x) => x.copyWith(originalesSistema: Map.of(v)));
-    return v;
-  }
+  Future<Map<String, String?>> _originales() => asegurarOriginales(ref);
 
   Future<bool> _aplicar(List<CambioAjuste> cambios, String mensaje) async {
     setState(() => _ocupado = true);
-    await _originales();
-    final servicio = ref.read(servicioCacheProvider);
-    var ok = 0;
-    for (final c in cambios) {
-      if (await servicio.escribirAjuste(c.clave, c.valor)) ok++;
-    }
+    final ok = await aplicarCambios(ref, cambios);
     await _leer();
-    ref
-      ..invalidate(estadoSistemaProvider)
-      ..invalidate(revisionProvider);
     if (mounted) {
       setState(() => _ocupado = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -82,16 +69,13 @@ class _SistemaPageState extends ConsumerState<SistemaPage> {
   }
 
   Future<void> _restaurar() async {
-    final a = ref.read(ajustesProvider);
-    final originales = a.originalesSistema;
-    if (originales == null) return;
-    await _aplicar(cambiosRestaurar(originales), 'Se restauraron los valores originales');
-    for (final p in a.modosJuego.keys) {
-      await ref.read(servicioCacheProvider).modoJuego(p, 'standard');
+    setState(() => _ocupado = true);
+    await restaurarTodo(ref);
+    await _leer();
+    if (mounted) {
+      setState(() => _ocupado = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Se restauraron los valores originales')));
     }
-    await ref.read(ajustesProvider.notifier).cambiar(
-          (x) => x.copyWith(borrarOriginales: true, borrarPerfil: true, modosJuego: const {}),
-        );
   }
 
   @override
@@ -131,6 +115,16 @@ class _SistemaPageState extends ConsumerState<SistemaPage> {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
           const ConsejoGuiado('Elige un perfil según lo que vayas a hacer. Todo se puede deshacer con "Restaurar valores originales".'),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.developer_mode),
+              title: const Text('¿Qué opciones de desarrollador valen la pena?'),
+              subtitle: const Text('Guía para juegos, red, batería y pantalla'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const DesarrolladorPage())),
+            ),
+          ),
+          const SizedBox(height: 12),
           Text('Perfiles', style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           for (final p in Perfil.values) ...[

@@ -159,6 +159,5 @@ OpcionDns dnsActual(Map<String, String?> v) {
 
 /// Cambios para volver todo a los valores guardados antes de usar los perfiles.
 List<CambioAjuste> cambiosRestaurar(Map<String, String?> originales) => [
-      for (final c in ClaveSistema.todas)
-        if (originales.containsKey(c)) CambioAjuste(c, originales[c]),
+      for (final e in originales.entries) CambioAjuste(e.key, e.value),
     ];
