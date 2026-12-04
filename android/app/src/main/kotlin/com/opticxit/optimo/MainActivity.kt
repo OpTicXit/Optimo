@@ -161,6 +161,9 @@ class MainActivity : FlutterActivity() {
             "actualizacion" -> listOf("android.settings.SYSTEM_UPDATE_SETTINGS", Settings.ACTION_DEVICE_INFO_SETTINGS)
             "infoDispositivo" -> listOf(Settings.ACTION_DEVICE_INFO_SETTINGS)
             "fondo" -> listOf(Intent.ACTION_SET_WALLPAPER)
+            "pantalla" -> listOf(Settings.ACTION_DISPLAY_SETTINGS)
+            "usoBateria" -> listOf(Intent.ACTION_POWER_USAGE_SUMMARY, Settings.ACTION_BATTERY_SAVER_SETTINGS)
+            "bluetooth" -> listOf(Settings.ACTION_BLUETOOTH_SETTINGS)
             else -> listOf(Settings.ACTION_SETTINGS)
         }
         for (accion in opciones + Settings.ACTION_SETTINGS) {

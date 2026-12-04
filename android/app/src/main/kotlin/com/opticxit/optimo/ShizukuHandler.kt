@@ -141,6 +141,14 @@ class ShizukuHandler(private val ctx: Context) : MethodChannel.MethodCallHandler
         "global:private_dns_mode" to setOf("off", "opportunistic", "hostname"),
         "global:private_dns_specifier" to setOf("one.one.one.one", "dns.google", "dns.adguard-dns.com", "dns.quad9.net"),
         "global:low_power" to setOf("0", "1"),
+        // guía de opciones de desarrollador
+        "global:wifi_scan_throttle_enabled" to setOf("0", "1"),
+        "global:tether_offload_disabled" to setOf("0", "1"),
+        "global:adaptive_battery_management_enabled" to setOf("0", "1"),
+        "system:show_touches" to setOf("0", "1"),
+        "system:pointer_location" to setOf("0", "1"),
+        // retraso de mantener presionado (Accesibilidad): corto, medio, largo
+        "secure:long_press_timeout" to setOf("400", "1000", "1500"),
         "system:peak_refresh_rate" to null,
         "system:min_refresh_rate" to null,
     )

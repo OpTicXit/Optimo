@@ -27,6 +27,8 @@ class DispositivoHandler(private val ctx: Context) : MethodChannel.MethodCallHan
                 "bateria" -> result.success(bateria())
                 "info" -> result.success(info())
                 "hardware" -> result.success(hardware())
+                "bateriaDetalle" -> result.success(bateriaDetalle())
+                "pantalla" -> result.success(pantalla())
                 else -> result.notImplemented()
             }
         } catch (e: Exception) {
@@ -101,6 +103,78 @@ class DispositivoHandler(private val ctx: Context) : MethodChannel.MethodCallHan
             "voltaje" to i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0),
             "tecnologia" to i.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY),
             "ciclos" to if (ciclos >= 0) ciclos else null,
+        )
+    }
+
+    /** Batería con capacidad de fábrica, carga restante y corriente (lo que el teléfono informe). */
+    private fun bateriaDetalle(): Map<String, Any?> {
+        val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        fun propiedad(id: Int): Int? = try {
+            bm.getIntProperty(id).takeIf { it != Int.MIN_VALUE }
+        } catch (e: Exception) {
+            null
+        }
+        return bateria() + mapOf(
+            "disenoMah" to capacidadDiseno(),
+            "cargaUah" to propiedad(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER),
+            "corrienteUa" to propiedad(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW),
+        )
+    }
+
+    /** Capacidad de fábrica del perfil de energía de Android (API interna estable; null si no existe). */
+    private fun capacidadDiseno(): Int? = try {
+        val clase = Class.forName("com.android.internal.os.PowerProfile")
+        val perfil = clase.getConstructor(Context::class.java).newInstance(ctx)
+        val mah = clase.getMethod("getBatteryCapacity").invoke(perfil) as Double
+        if (mah >= 1000) mah.toInt() else null
+    } catch (e: Throwable) {
+        null
+    }
+
+    /** Pantalla: resolución, densidad, frecuencias, HDR y brillo. Solo lectura. */
+    @Suppress("DEPRECATION")
+    private fun pantalla(): Map<String, Any?> {
+        val dm = ctx.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        val d = dm.getDisplay(Display.DEFAULT_DISPLAY)
+        val m = DisplayMetrics()
+        d?.getRealMetrics(m)
+        val hdr = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            d?.hdrCapabilities?.supportedHdrTypes?.map {
+                when (it) {
+                    Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION -> "Dolby Vision"
+                    Display.HdrCapabilities.HDR_TYPE_HDR10 -> "HDR10"
+                    Display.HdrCapabilities.HDR_TYPE_HLG -> "HLG"
+                    4 -> "HDR10+"
+                    else -> "HDR"
+                }
+            }?.distinct() ?: emptyList()
+        } else {
+            emptyList()
+        }
+        val resolucion = ctx.contentResolver
+        val brillo = try {
+            android.provider.Settings.System.getInt(resolucion, android.provider.Settings.System.SCREEN_BRIGHTNESS)
+        } catch (e: Exception) {
+            null
+        }
+        val auto = try {
+            android.provider.Settings.System.getInt(resolucion, android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE) == 1
+        } catch (e: Exception) {
+            null
+        }
+        val amplia = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.resources.configuration.isScreenWideColorGamut else false
+        return mapOf(
+            "anchoPx" to m.widthPixels,
+            "altoPx" to m.heightPixels,
+            "xdpi" to m.xdpi.toDouble(),
+            "ydpi" to m.ydpi.toDouble(),
+            "densidadDpi" to m.densityDpi,
+            "refrescoHz" to (d?.refreshRate?.toDouble() ?: 0.0),
+            "frecuencias" to (d?.supportedModes?.map { it.refreshRate.toDouble() }?.distinct()?.sorted() ?: emptyList<Double>()),
+            "hdr" to hdr,
+            "colorAmplio" to amplia,
+            "brillo" to brillo,
+            "brilloAuto" to auto,
         )
     }
 
