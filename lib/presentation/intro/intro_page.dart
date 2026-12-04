@@ -100,7 +100,7 @@ class _IntroPageState extends ConsumerState<IntroPage> {
                 width: i == _i ? 24 : 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: i == _i ? t.colorScheme.secondary : t.colorScheme.outlineVariant,
+                  color: i == _i ? t.colorScheme.secondary : t.colorScheme.onSurfaceVariant.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),

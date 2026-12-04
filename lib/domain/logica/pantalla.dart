@@ -122,3 +122,87 @@ class InfoPantalla {
   double? get diagonal => pulgadas(anchoPx, altoPx, xdpi, ydpi);
   double get refrescoMaxHz => frecuencias.isEmpty ? refrescoHz : frecuencias.reduce(max);
 }
+
+// --- Precisión del toque ---
+
+/// Dónde aparecen los objetivos, en fracción del área (x, y): 3 × 3 con margen en las orillas.
+const objetivosPrecision = [
+  (0.12, 0.12), (0.5, 0.12), (0.88, 0.12),
+  (0.12, 0.5), (0.5, 0.5), (0.88, 0.5),
+  (0.12, 0.88), (0.5, 0.88), (0.88, 0.88),
+];
+
+const nombresZona = [
+  'arriba a la izquierda', 'arriba al centro', 'arriba a la derecha',
+  'al centro a la izquierda', 'en el centro', 'al centro a la derecha',
+  'abajo a la izquierda', 'abajo al centro', 'abajo a la derecha',
+];
+
+enum Precision { precisa, aceptable, desviada }
+
+class ResultadoPrecision {
+  const ResultadoPrecision({required this.erroresMm, required this.desvioXMm, required this.desvioYMm});
+
+  /// Distancia en mm entre cada objetivo y el toque.
+  final List<double> erroresMm;
+
+  /// Desvío promedio con signo: si es grande, los toques caen corridos siempre hacia el mismo lado.
+  final double desvioXMm, desvioYMm;
+
+  double get promedioMm => erroresMm.reduce((a, b) => a + b) / erroresMm.length;
+  int get peorZona => erroresMm.indexOf(erroresMm.reduce(max));
+  double get peorMm => erroresMm[peorZona];
+  bool get corrida => sqrt(desvioXMm * desvioXMm + desvioYMm * desvioYMm) >= 2;
+
+  /// Un dedo cubre unos 8-10 mm: con 2 mm de error promedio el toque es preciso.
+  Precision get veredicto => promedioMm <= 2 && peorMm <= 4
+      ? Precision.precisa
+      : (promedioMm <= 3.5 && peorMm <= 6 ? Precision.aceptable : Precision.desviada);
+}
+
+/// [objetivos] y [toques] en puntos de pantalla; [puntosPorMm] convierte a milímetros reales.
+ResultadoPrecision evaluarPrecision(List<(double, double)> objetivos, List<(double, double)> toques, {required double puntosPorMm}) {
+  assert(objetivos.length == toques.length && objetivos.isNotEmpty);
+  final errores = <double>[];
+  var dx = 0.0, dy = 0.0;
+  for (var i = 0; i < objetivos.length; i++) {
+    final x = toques[i].$1 - objetivos[i].$1, y = toques[i].$2 - objetivos[i].$2;
+    errores.add(sqrt(x * x + y * y) / puntosPorMm);
+    dx += x;
+    dy += y;
+  }
+  return ResultadoPrecision(
+    erroresMm: errores,
+    desvioXMm: dx / objetivos.length / puntosPorMm,
+    desvioYMm: dy / objetivos.length / puntosPorMm,
+  );
+}
+
+/// Puntos de Flutter por milímetro real: usa los dpi físicos si el teléfono los informa bien.
+double puntosPorMm({double? xdpi, required double pixelesPorPunto}) {
+  const nominal = 160 / 25.4; // Android define 160 puntos por pulgada
+  if (xdpi == null || xdpi < 100 || xdpi > 800 || pixelesPorPunto <= 0) return nominal;
+  final real = xdpi / 25.4 / pixelesPorPunto;
+  // Algunos fabricantes informan dpi incorrectos: si se aleja mucho del nominal, no se usa.
+  return (real / nominal - 1).abs() > 0.35 ? nominal : real;
+}
+
+// --- Arreglos de pantalla ---
+
+/// Colores del reparador de píxeles atascados (cambia muy rápido entre ellos).
+const coloresReparador = [0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFFFF, 0xFF000000];
+
+const consejosQuemado = [
+  ('Usa el tema oscuro', 'En OLED, los píxeles negros están apagados y no se desgastan.'),
+  ('Baja el brillo', 'El desgaste crece mucho con el brillo alto. Evita el máximo por largos ratos.'),
+  ('Navegación por gestos', 'Quita la barra fija de botones de abajo, que es lo que más se marca.'),
+  ('Tiempo de pantalla corto', 'Que se apague en 30 s o 1 min cuando no la usas.'),
+  ('Cambia el fondo de vez en cuando', 'Y evita dejar una misma imagen fija (mapas, juegos con barras) a brillo alto por horas.'),
+];
+
+/// Calibración: lo que sí se puede ajustar en una pantalla moderna.
+const calibracionPantalla = [
+  ('Modo de color y balance de blancos', 'Si los blancos se ven azulados o amarillos, cambia entre "Natural", "Vivo" o la temperatura de color en Ajustes › Pantalla.'),
+  ('Brillo automático', 'Android aprende de tus correcciones: si sube o baja mal, ajústalo a mano en varios lugares (de día, de noche, en interiores) durante unos días.'),
+  ('Sensibilidad táctil', 'Con protector de vidrio, activa "Sensibilidad táctil" o "Modo guantes" si tu teléfono lo trae.'),
+];

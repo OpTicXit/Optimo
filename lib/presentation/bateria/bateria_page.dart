@@ -13,6 +13,7 @@ import '../desarrollador/desarrollador_page.dart';
 import '../guiado/consejo.dart';
 import '../providers.dart';
 import '../sistema/sistema_page.dart';
+import 'mantenimiento_bateria_page.dart';
 
 /// Batería: estado medido en vivo, salud estimada, consejos y ajustes que ahorran de verdad.
 class BateriaPage extends ConsumerStatefulWidget {
@@ -96,12 +97,13 @@ class _Contenido extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             child: Row(children: [
               SizedBox(
-                width: 110,
-                height: 110,
+                width: 96,
+                height: 96,
                 child: Stack(fit: StackFit.expand, children: [
                   CircularProgressIndicator(
                     value: b.nivel / 100,
-                    strokeWidth: 10,
+                    strokeWidth: 8,
+                    strokeCap: StrokeCap.round,
                     color: colorNivel,
                     backgroundColor: t.colorScheme.surfaceContainerHighest,
                   ),
@@ -117,7 +119,7 @@ class _Contenido extends StatelessWidget {
                     Text('${b.cargando ? 'Entrando' : 'Consumo'}: ≈ ${d.corrienteMa} mA', style: t.textTheme.bodyMedium),
                   ],
                   const SizedBox(height: 4),
-                  Text('${b.temperaturaC.toStringAsFixed(1)} °C',
+                  Text('${b.temperaturaC.toStringAsFixed(1).replaceAll('.', ',')} °C',
                       style: t.textTheme.bodyMedium?.copyWith(color: colorTemp, fontWeight: FontWeight.w700)),
                 ]),
               ),
@@ -130,12 +132,12 @@ class _Contenido extends StatelessWidget {
           titulo: 'Salud de la batería',
           icono: Icons.health_and_safety_outlined,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Dato('Estado según Android', _salud(b.salud)),
-            if (d.capacidadDisenoMah != null) Dato('Capacidad de fábrica', '${d.capacidadDisenoMah} mAh'),
-            if (d.capacidadEstimadaMah != null) Dato('Capacidad actual (estimada)', '≈ ${d.capacidadEstimadaMah} mAh'),
-            if (desgaste != null) Dato('Desgaste estimado', '${(desgaste * 100).round()} %'),
+            Dato('Estado', _salud(b.salud)),
+            if (d.capacidadDisenoMah != null) Dato('De fábrica', '${d.capacidadDisenoMah} mAh'),
+            if (d.capacidadEstimadaMah != null) Dato('Actual (estimada)', '≈ ${d.capacidadEstimadaMah} mAh'),
+            if (desgaste != null) Dato('Desgaste', '${(desgaste * 100).round()} %'),
             if (b.ciclos != null) Dato('Ciclos de carga', '${b.ciclos}'),
-            if (b.voltajeMv != null && b.voltajeMv! > 0) Dato('Voltaje', '${(b.voltajeMv! / 1000).toStringAsFixed(2)} V'),
+            if (b.voltajeMv != null && b.voltajeMv! > 0) Dato('Voltaje', '${(b.voltajeMv! / 1000).toStringAsFixed(2).replaceAll('.', ',')} V'),
             if (b.tecnologia != null && b.tecnologia!.isNotEmpty) Dato('Tecnología', b.tecnologia!),
             const SizedBox(height: 8),
             Text(
@@ -147,6 +149,8 @@ class _Contenido extends StatelessWidget {
             ),
           ]),
         ),
+        const SizedBox(height: 12),
+        const _AFondo(),
         const SizedBox(height: 12),
         const _AjustesAhorro(),
         const SizedBox(height: 12),
@@ -193,6 +197,38 @@ class _Aviso extends StatelessWidget {
 }
 
 /// Ajustes que ahorran batería de verdad (con Shizuku) y el perfil de ahorro.
+class _AFondo extends StatelessWidget {
+  const _AFondo();
+
+  @override
+  Widget build(BuildContext context) {
+    void ir(Widget w) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => w));
+    final color = Theme.of(context).colorScheme.primary;
+    return Tarjeta(
+      titulo: 'Mantenimiento a fondo',
+      icono: Icons.build_outlined,
+      child: Column(children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.checklist, color: color),
+          title: const Text('Revisión paso a paso', style: TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: const Text('Temperatura, apps que gastan, protección de carga y recalibrar el %'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => ir(const MantenimientoBateriaPage()),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.bolt, color: color),
+          title: const Text('Medir carga y consumo', style: TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: const Text('Si el cargador y el cable cargan bien, y cuánto dura'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => ir(const MedicionBateriaPage()),
+        ),
+      ]),
+    );
+  }
+}
+
 class _AjustesAhorro extends ConsumerWidget {
   const _AjustesAhorro();
 
@@ -209,15 +245,7 @@ class _AjustesAhorro extends ConsumerWidget {
         if (!permitido)
           Text('Con Shizuku puedes cambiarlos aquí mismo. Sin Shizuku, búscalos en Ajustes › Batería.',
               style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-        for (final o in opciones)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(o.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
-              Text(o.recomendacion, style: t.textTheme.bodySmall),
-              ControlOpcionDev(o),
-            ]),
-          ),
+        for (final o in opciones) FilaOpcionDev(o),
         const SizedBox(height: 12),
         Text('Lo que más ahorra: pantalla a 60 Hz y menos brillo. El perfil "Ahorro de batería" lo hace por ti.',
             style: t.textTheme.bodySmall),

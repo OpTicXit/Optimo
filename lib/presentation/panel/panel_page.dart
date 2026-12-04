@@ -192,10 +192,10 @@ class _Salud extends ConsumerWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [t.colorScheme.primary.withValues(alpha: 0.18), t.colorScheme.secondary.withValues(alpha: 0.08)],
+          colors: [t.colorScheme.primary.withValues(alpha: 0.12), t.colorScheme.secondary.withValues(alpha: 0.04)],
         ),
-        border: Border.all(color: t.colorScheme.primary.withValues(alpha: 0.35)),
-        boxShadow: brilloNeon(context, intensidad: 0.7),
+        border: Border.all(color: t.colorScheme.primary.withValues(alpha: 0.18)),
+        boxShadow: brilloNeon(context, intensidad: 0.5),
       ),
       padding: const EdgeInsets.all(18),
       child: Column(children: [
@@ -205,8 +205,8 @@ class _Salud extends ConsumerWidget {
           child: Row(children: [
             RepaintBoundary(
               child: SizedBox(
-                width: 108,
-                height: 108,
+                width: 96,
+                height: 96,
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: (p ?? 0) / 100),
                   duration: const Duration(milliseconds: 900),
@@ -215,7 +215,7 @@ class _Salud extends ConsumerWidget {
                     SizedBox.expand(
                       child: CircularProgressIndicator(
                         value: p == null ? null : v,
-                        strokeWidth: 10,
+                        strokeWidth: 8,
                         strokeCap: StrokeCap.round,
                         color: color,
                         backgroundColor: t.colorScheme.surfaceContainerHighest,
@@ -234,7 +234,9 @@ class _Salud extends ConsumerWidget {
                 const SizedBox(height: 4),
                 Text(switch (r) {
                   AsyncData(:final value) when value.pendientes.isEmpty => 'Todo en orden.',
-                  AsyncData(:final value) => '${value.pendientes.length} recomendaciones para que funcione mejor.',
+                  AsyncData(:final value) => value.pendientes.length == 1
+                      ? '1 recomendación para que funcione mejor.'
+                      : '${value.pendientes.length} recomendaciones para que funcione mejor.',
                   AsyncError() => 'Toca para revisar tu teléfono.',
                   _ => 'Revisando…',
                 }),
@@ -256,7 +258,7 @@ class _Salud extends ConsumerWidget {
   }
 }
 
-/// Seis indicadores en cuadrícula. Cada uno escucha solo su dato.
+/// Tres indicadores en una fila. Cada uno escucha solo su dato.
 class _Indicadores extends ConsumerWidget {
   const _Indicadores();
 
@@ -265,19 +267,12 @@ class _Indicadores extends ConsumerWidget {
     final alm = ref.watch(almacenamientoProvider).value;
     final mem = ref.watch(memoriaProvider).value;
     final bat = ref.watch(bateriaProvider).value;
-    final liberado = ref.watch(totalLiberadoProvider);
-    final apps = ref.watch(apps30DiasProvider).value;
-    final cache = apps?.fold<int>(0, (s, a) => s + (a.bytesCache ?? 0));
     final items = [
       (Icons.sd_storage_outlined, 'Libre', alm == null ? '—' : fmtBytes(alm.libre),
           alm == null ? null : colorUso(alm.fraccionUsada)),
-      (Icons.memory, 'RAM en uso', mem == null ? '—' : fmtPct(mem.fraccionEnUso), null),
+      (Icons.memory, 'RAM usada', mem == null ? '—' : fmtPct(mem.fraccionEnUso), null),
       (Icons.battery_std, 'Batería', bat == null || bat.nivel < 0 ? '—' : '${bat.nivel} %',
           bat == null ? null : (bat.nivel <= 15 ? Paleta.coral : Paleta.menta)),
-      (Icons.thermostat, 'Temperatura', bat == null ? '—' : '${bat.temperaturaC.toStringAsFixed(0)} °C',
-          bat == null ? null : (bat.temperaturaC >= 42 ? Paleta.coral : (bat.temperaturaC >= 38 ? Paleta.ambar : Paleta.menta))),
-      (Icons.cached, 'Caché', cache == null || cache == 0 ? '—' : fmtBytes(cache), null),
-      (Icons.eco_outlined, 'Liberado', liberado == 0 ? '0 B' : fmtBytes(liberado), Paleta.menta),
     ];
     // Alto fijo (no proporcional al ancho) para que el texto quepa también en pantallas angostas.
     return GridView(
@@ -287,7 +282,7 @@ class _Indicadores extends ConsumerWidget {
         crossAxisCount: 3,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        mainAxisExtent: 104,
+        mainAxisExtent: 96,
       ),
       children: [for (final (icono, etiqueta, valor, color) in items) _Indicador(icono, etiqueta, valor, color)],
     );
@@ -309,16 +304,20 @@ class _Indicador extends StatelessWidget {
       decoration: BoxDecoration(
         color: t.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: c.withValues(alpha: 0.30)),
+        border: Border.all(color: t.colorScheme.outlineVariant),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Icon(icono, size: 20, color: c),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text(valor, style: t.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          child: Text(valor, style: t.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
         ),
-        Text(etiqueta, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(etiqueta, maxLines: 1, style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+        ),
       ]),
     );
   }
@@ -334,16 +333,14 @@ class _Accesos extends ConsumerWidget {
     final items = <(IconData, String, VoidCallback)>[
       (Icons.cleaning_services, 'Limpiar', () => ref.read(pestanaProvider.notifier).ir(1)),
       (Icons.collections_outlined, 'Duplicadas', () => _ir(context, const DuplicadosPage())),
-      (Icons.cached, 'Caché', () => _ir(context, const CachePage())),
-      (Icons.apps, 'Apps', () => ref.read(pestanaProvider.notifier).ir(2)),
-      (Icons.support_agent, 'Soporte', () => _ir(context, const SoportePage())),
       (Icons.battery_charging_full, 'Batería', () => _ir(context, const BateriaPage())),
       (Icons.smartphone, 'Pantalla', () => _ir(context, const PantallaPage())),
       (Icons.sports_esports_outlined, 'Juego y red', () => _ir(context, const DesarrolladorPage())),
       (Icons.tune, 'Perfiles', () => _ir(context, const SistemaPage())),
       (Icons.health_and_safety_outlined, 'Revisión', () => _ir(context, const RevisionPage())),
+      (Icons.support_agent, 'Soporte', () => _ir(context, const SoportePage())),
     ];
-    Widget fila(Iterable<(IconData, String, VoidCallback)> lista) => Row(children: [
+    Widget fila(Iterable<(IconData, String, VoidCallback)> lista) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       for (final (icono, texto, accion) in lista)
         Expanded(
           child: InkWell(
@@ -353,22 +350,19 @@ class _Accesos extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Column(children: [
                 Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: t.colorScheme.primaryContainer,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: t.colorScheme.primary.withValues(alpha: 0.35)),
-                  ),
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(color: t.colorScheme.primaryContainer, shape: BoxShape.circle),
                   child: Icon(icono, color: t.colorScheme.primary, size: 22),
                 ),
                 const SizedBox(height: 6),
-                Text(texto, style: t.textTheme.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                // una línea que se achica un poco si no cabe (sin cortar palabras)
+                FittedBox(fit: BoxFit.scaleDown, child: Text(texto, style: t.textTheme.labelMedium, maxLines: 1)),
               ]),
             ),
           ),
         ),
     ]);
-    return Column(children: [fila(items.take(5)), fila(items.skip(5))]);
+    return Column(children: [fila(items.take(4)), const SizedBox(height: 4), fila(items.skip(4))]);
   }
 }
 
@@ -411,7 +405,7 @@ class _TarjetaHistorialMini extends ConsumerWidget {
                       bottomTitles: AxisTitles(
                         sideTitles: SideTitles(
                           showTitles: true,
-                          reservedSize: 18,
+                          reservedSize: 18 * MediaQuery.textScalerOf(context).scale(1) + 4,
                           getTitlesWidget: (v, meta) => SideTitleWidget(
                             meta: meta,
                             child: Text(mesesEs[meses[v.toInt()].month - 1].substring(0, 3), style: t.textTheme.labelSmall),
@@ -552,7 +546,7 @@ class _TarjetaBateria extends ConsumerWidget {
             children: [
               Row(children: [
                 Icon(value.cargando ? Icons.battery_charging_full : Icons.battery_full,
-                    size: 40, color: value.nivel <= 15 ? Paleta.coral : Paleta.menta),
+                    size: 32, color: value.nivel <= 15 ? Paleta.coral : Paleta.menta),
                 const SizedBox(width: 12),
                 Text('${value.nivel} %', style: t.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(width: 12),
@@ -567,7 +561,7 @@ class _TarjetaBateria extends ConsumerWidget {
                   curve: Curves.easeOutCubic,
                   builder: (_, v, _) => LinearProgressIndicator(
                     value: v,
-                    minHeight: 10,
+                    minHeight: 6,
                     color: value.nivel <= 15 ? Paleta.coral : Paleta.menta,
                     backgroundColor: t.colorScheme.surfaceContainerHighest,
                   ),
@@ -576,10 +570,6 @@ class _TarjetaBateria extends ConsumerWidget {
               const SizedBox(height: 10),
               Dato('Temperatura', '${value.temperaturaC.toStringAsFixed(1).replaceAll('.', ',')} °C'),
               Dato('Salud', textoSalud(value.salud)),
-              if (value.ciclos != null) Dato('Ciclos de carga', '${value.ciclos}'),
-              if (value.voltajeMv != null && value.voltajeMv! > 0)
-                Dato('Voltaje', '${(value.voltajeMv! / 1000).toStringAsFixed(2).replaceAll('.', ',')} V'),
-              if (value.tecnologia != null && value.tecnologia!.isNotEmpty) Dato('Tecnología', value.tecnologia!),
             ],
           ),
         AsyncData() || AsyncError() => const Text('No se pudo leer la batería.'),
@@ -609,7 +599,7 @@ class _TarjetaMemoria extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(8),
                 child: LinearProgressIndicator(
                   value: value.fraccionEnUso,
-                  minHeight: 10,
+                  minHeight: 6,
                   color: t.colorScheme.primary,
                   backgroundColor: t.colorScheme.surfaceContainerHighest,
                 ),

@@ -38,20 +38,22 @@ class PantallaPage extends ConsumerWidget {
             titulo: 'Pruebas',
             icono: Icons.fact_check_outlined,
             child: Column(children: [
-              _Prueba(Icons.grid_on, 'Prueba táctil', 'Pasa el dedo por toda la pantalla y ve si alguna zona no responde.',
+              _Prueba(Icons.grid_on, 'Prueba táctil', 'Si alguna zona no responde',
                   () => ir(const PruebaTactilPage())),
-              _Prueba(Icons.touch_app_outlined, 'Multitáctil', 'Cuántos dedos detecta a la vez y si alguno se pierde.',
+              _Prueba(Icons.ads_click, 'Precisión del toque', 'A cuántos milímetros cae cada toque',
+                  () => ir(PruebaPrecisionPage(xdpi: info.value?.xdpi))),
+              _Prueba(Icons.touch_app_outlined, 'Multitáctil', 'Cuántos dedos detecta a la vez',
                   () => ir(const PruebaMultitactilPage())),
-              _Prueba(Icons.palette_outlined, 'Píxeles y manchas', 'Colores sólidos para encontrar píxeles muertos, manchas o pantalla quemada.',
+              _Prueba(Icons.palette_outlined, 'Píxeles y manchas', 'Píxeles muertos, manchas o pantalla quemada',
                   () => ir(const PruebaColoresPage())),
-              _Prueba(Icons.speed, 'Frecuencia real', 'Cuántos Hz está mostrando de verdad ahora.',
+              _Prueba(Icons.speed, 'Frecuencia real', 'Cuántos Hz muestra de verdad',
                   () => ir(PruebaFrecuenciaPage(declaradaHz: info.value?.refrescoMaxHz))),
             ]),
           ),
           const SizedBox(height: 12),
-          const _AjustesToque(),
+          const _Calibracion(),
           const SizedBox(height: 12),
-          const _SiFalla(),
+          const _Arreglos(),
         ],
       ),
     );
@@ -69,7 +71,7 @@ class _Datos extends StatelessWidget {
       titulo: 'Tu pantalla',
       icono: Icons.smartphone,
       child: Column(children: [
-        if (diagonal != null) Dato('Tamaño', '${diagonal.toStringAsFixed(1)}"'),
+        if (diagonal != null) Dato('Tamaño', '${diagonal.toStringAsFixed(1).replaceAll('.', ',')}"'),
         Dato('Resolución', '${p.anchoPx} × ${p.altoPx}'),
         Dato('Densidad', '${p.densidadDpi} dpi'),
         Dato('Frecuencia ahora', '${_hz(p.refrescoHz)} Hz'),
@@ -93,60 +95,113 @@ class _Prueba extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         leading: Icon(icono, color: Theme.of(context).colorScheme.primary),
         title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(texto),
+        subtitle: Text(texto, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         trailing: const Icon(Icons.chevron_right),
         onTap: alTocar,
       );
 }
 
-/// Ajustes reales del toque. No existe una "calibración" para pantallas capacitivas: lo que sí
-/// se puede ajustar es esto.
-class _AjustesToque extends ConsumerWidget {
-  const _AjustesToque();
+/// Calibración: lo que sí se puede ajustar. Las pantallas capacitivas no se "calibran" como las
+/// antiguas; Android no lo permite y ninguna app puede hacerlo.
+class _Calibracion extends ConsumerWidget {
+  const _Calibracion();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context);
     final valores = ref.watch(valoresSistemaProvider).value;
+    final secundario = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     final opciones = [for (final o in opcionesDesarrollador) if (o.categoria == CategoriaDev.pantalla) o];
     return Tarjeta(
-      titulo: 'Ajustes del toque',
+      titulo: 'Calibración',
       icono: Icons.tune,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(
-          'Las pantallas táctiles actuales no se "calibran": si una zona no responde es un fallo físico. '
-          'Lo que sí puedes ajustar:',
-          style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
+        Text('El táctil de los teléfonos actuales viene calibrado de fábrica y ninguna app puede recalibrarlo. Lo que sí puedes ajustar:',
+            style: secundario),
+        for (final (titulo, texto) in calibracionPantalla)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(texto, style: secundario),
+            ]),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () => ref.read(servicioRevisionProvider).abrirAjuste(AjusteSistema.pantalla),
+            icon: const Icon(Icons.open_in_new, size: 18),
+            label: const Text('Abrir ajustes de pantalla'),
+          ),
         ),
-        const SizedBox(height: 12),
-        const Text('Sensibilidad táctil (modo guantes)', style: TextStyle(fontWeight: FontWeight.w700)),
-        const Text('Muchos Samsung, Motorola y Xiaomi la traen para usar protector de vidrio. Está en Ajustes › Pantalla.'),
-        TextButton.icon(
-          onPressed: () => ref.read(servicioRevisionProvider).abrirAjuste(AjusteSistema.pantalla),
-          icon: const Icon(Icons.open_in_new),
-          label: const Text('Abrir ajustes de pantalla'),
-        ),
-        const SizedBox(height: 4),
-        const Text('Tiempo para mantener presionado', style: TextStyle(fontWeight: FontWeight.w700)),
-        const Text('Si el teléfono abre menús cuando solo querías tocar, ponlo en medio o largo. No cambia la sensibilidad.'),
+        const Divider(height: 20),
+        const Text('Tiempo para mantener presionado', style: TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 2),
+        Text('Si abre menús cuando solo querías tocar, ponlo en medio o largo.', style: secundario),
         const SizedBox(height: 8),
         if (valores == null)
-          Text('Con Shizuku lo cambias aquí; si no, está en Ajustes › Accesibilidad.', style: t.textTheme.bodySmall)
+          Text('Con Shizuku lo cambias aquí; si no, está en Ajustes › Accesibilidad.', style: secundario)
         else
           _RetrasoPresionar(valores[ClaveDev.retrasoPresionar]),
-        const SizedBox(height: 12),
-        for (final o in opciones) ...[
-          Text(o.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
-          Text(o.recomendacion),
-          ControlOpcionDev(o),
-          const SizedBox(height: 10),
-        ],
-        TextButton.icon(
-          onPressed: () => Navigator.push(
-              context, MaterialPageRoute<void>(builder: (_) => const DesarrolladorPage(categoria: CategoriaDev.pantalla))),
-          icon: const Icon(Icons.developer_mode),
-          label: const Text('Ver en la guía de opciones de desarrollador'),
+        const SizedBox(height: 8),
+        for (final o in opciones) FilaOpcionDev(o),
+      ]),
+    );
+  }
+}
+
+class _Arreglos extends StatelessWidget {
+  const _Arreglos();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final secundario = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
+    Widget lista(List<(String, String)> items, {bool numerada = false}) => Column(children: [
+          for (final (i, (titulo, texto)) in items.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (numerada)
+                  CircleAvatar(radius: 11, child: Text('${i + 1}', style: t.textTheme.labelSmall))
+                else
+                  Icon(Icons.check, size: 18, color: t.colorScheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text(texto, style: secundario),
+                  ]),
+                ),
+              ]),
+            ),
+        ]);
+    Widget plegable(String titulo, IconData icono, Widget hijo) => Theme(
+          data: t.copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: EdgeInsets.zero,
+            leading: Icon(icono, color: t.colorScheme.primary),
+            title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
+            children: [hijo],
+          ),
+        );
+    return Tarjeta(
+      titulo: 'Arreglos',
+      icono: Icons.build_outlined,
+      child: Column(children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.auto_fix_high, color: t.colorScheme.primary),
+          title: const Text('Píxeles atascados', style: TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: const Text('Destellos de color para intentar destrabarlos'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const ReparadorPixelesPage())),
         ),
+        plegable('Si el toque falla', Icons.touch_app_outlined, lista(arreglosToque, numerada: true)),
+        plegable('Evitar pantalla quemada (OLED)', Icons.contrast, lista(consejosQuemado)),
       ]),
     );
   }
@@ -169,35 +224,6 @@ class _RetrasoPresionar extends ConsumerWidget {
       ],
       selected: {sel},
       onSelectionChanged: (s) => aplicarCambios(ref, [CambioAjuste(ClaveDev.retrasoPresionar, s.first)]),
-    );
-  }
-}
-
-class _SiFalla extends StatelessWidget {
-  const _SiFalla();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Tarjeta(
-      titulo: 'Si el toque falla',
-      icono: Icons.build_outlined,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        for (final (i, (titulo, texto)) in arreglosToque.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              CircleAvatar(radius: 12, child: Text('${i + 1}', style: t.textTheme.labelSmall)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(texto, style: t.textTheme.bodySmall),
-                ]),
-              ),
-            ]),
-          ),
-      ]),
     );
   }
 }

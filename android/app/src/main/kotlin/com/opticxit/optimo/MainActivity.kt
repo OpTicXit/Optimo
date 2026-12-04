@@ -51,6 +51,14 @@ class MainActivity : FlutterActivity() {
                 "abrirInfoApp" -> abrirInfoApp(call.argument<String>("paquete")!!, result)
                 "abrirAccesoUso" -> abrirAccesoUso(result)
                 "abrirAjuste" -> abrirAjuste(call.argument<String>("ajuste")!!, result)
+                "pantallaEncendida" -> {
+                    if (call.argument<Boolean>("si") == true) {
+                        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                    result.success(true)
+                }
                 "desinstalar" -> desinstalar(call.argument<String>("paquete")!!, result)
                 "abrirApp" -> abrirApp(call.argument<String>("paquete")!!, result)
                 "instalarActualizacion" -> result.success(Instalador.instalar(this, call.argument<String>("ruta")!!))

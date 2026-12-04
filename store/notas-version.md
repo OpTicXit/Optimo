@@ -1,5 +1,4 @@
-Novedades de la versión 1.5.0:
-• Guía de opciones de desarrollador para juegos, red, batería y pantalla.
-• Batería: estado en vivo, desgaste estimado y consejos de cuidado.
-• Pantalla: prueba táctil, multitáctil, píxeles y frecuencia real.
-• Ajustes del toque y qué hacer si la pantalla falla.
+Novedades de la versión 1.6.0:
+• Diseño más limpio y datos bien alineados.
+• Batería a fondo: revisión paso a paso y medición del cargador y consumo.
+• Pantalla: precisión del toque, píxeles atascados y calibración.

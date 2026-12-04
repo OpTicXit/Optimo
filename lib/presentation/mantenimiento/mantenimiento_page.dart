@@ -124,34 +124,52 @@ class _PlanState extends ConsumerState<_Plan> {
         Tarjeta(
           titulo: 'Resultado del análisis',
           icono: Icons.fact_check_outlined,
-          child: Column(children: [
-            Row(children: [
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
               Text('${a.revision.puntuacion}',
                   style: t.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, color: colorPuntuacion(a.revision.puntuacion))),
-              Text(' / 100', style: t.textTheme.titleMedium),
-              const SizedBox(width: 12),
-              Expanded(child: Text('${pendientes.length} recomendaciones · ${a.revision.enOrden.length} en orden')),
+              Text(' / 100', style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
             ]),
-            const Divider(height: 24),
-            if (h != null) ...[
-              Dato('Procesador', [
-                if (h.chip.isNotEmpty) h.chip,
-                '${h.nucleos} núcleos',
-                if (h.frecuenciaMaxMhz != null) 'hasta ${(h.frecuenciaMaxMhz! / 1000).toStringAsFixed(2).replaceAll('.', ',')} GHz',
-              ].join(' · ')),
-              if (h.refrescoHz > 0) Dato('Pantalla', '${a.info?.pantalla ?? ''} · ${h.refrescoHz.round()} Hz'),
-              Dato('Sensores', '${h.sensores.length}'),
-              if (h.kernel.isNotEmpty) Dato('Kernel', h.kernel),
-            ],
-            if (a.memoria != null) Dato('RAM', '${fmtBytes(a.memoria!.disponible)} libres de ${fmtBytes(a.memoria!.total)}'),
+            const SizedBox(height: 2),
+            Text(
+              [
+                pendientes.length == 1 ? '1 recomendación' : '${pendientes.length} recomendaciones',
+                '${a.revision.enOrden.length} en orden',
+              ].join(' · '),
+              style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
+            ),
+            const Divider(height: 28),
+            if (a.memoria != null) Dato('RAM libre', '${fmtBytes(a.memoria!.disponible)} de ${fmtBytes(a.memoria!.total)}'),
+            Dato('Espacio libre', '${fmtBytes(a.almacenamiento.libre)} de ${fmtBytes(a.almacenamiento.total)}'),
             if (a.bateria != null && a.bateria!.nivel >= 0)
-              Dato('Batería', '${a.bateria!.nivel} % · ${a.bateria!.temperaturaC.toStringAsFixed(1).replaceAll('.', ',')} °C'
-                  '${a.bateria!.ciclos != null ? ' · ${a.bateria!.ciclos} ciclos' : ''}'),
-            Dato('Almacenamiento', '${fmtBytes(a.almacenamiento.libre)} libres de ${fmtBytes(a.almacenamiento.total)}'),
+              Dato('Batería', '${a.bateria!.nivel} % · ${a.bateria!.temperaturaC.toStringAsFixed(1).replaceAll('.', ',')} °C'),
             Dato('Caché de apps', fmtBytes(a.cacheTotal)),
-            if (a.info != null) Dato('Android', '${a.info!.android} (API ${a.info!.sdk})'),
-            if (a.archivosGrandes != null) Dato('Archivos grandes', '${a.archivosGrandes} · ${fmtBytes(a.bytesGrandes)}'),
-            if (a.capturas != null) Dato('Capturas de pantalla', '${a.capturas}'),
+            Theme(
+              data: t.copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: EdgeInsets.zero,
+                title: Text('Más detalles del teléfono', style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.primary)),
+                children: [
+                  if (h != null) ...[
+                    if (h.chip.isNotEmpty) Dato('Procesador', h.chip),
+                    Dato('Núcleos', [
+                      '${h.nucleos}',
+                      if (h.frecuenciaMaxMhz != null) 'hasta ${(h.frecuenciaMaxMhz! / 1000).toStringAsFixed(2).replaceAll('.', ',')} GHz',
+                    ].join(' · ')),
+                    if (h.refrescoHz > 0) Dato('Pantalla', '${a.info?.pantalla ?? ''} · ${h.refrescoHz.round()} Hz'),
+                  ],
+                  if (a.info != null) Dato('Android', '${a.info!.android} (API ${a.info!.sdk})'),
+                  if (a.bateria?.ciclos != null) Dato('Ciclos de batería', '${a.bateria!.ciclos}'),
+                  if (h != null) ...[
+                    Dato('Sensores', '${h.sensores.length}'),
+                    if (h.kernel.isNotEmpty) Dato('Kernel', h.kernel.split('-').first),
+                  ],
+                  if (a.archivosGrandes != null) Dato('Archivos grandes', '${a.archivosGrandes} · ${fmtBytes(a.bytesGrandes)}'),
+                  if (a.capturas != null) Dato('Capturas de pantalla', '${a.capturas}'),
+                ],
+              ),
+            ),
           ]),
         ),
         const SizedBox(height: 16),
@@ -164,8 +182,11 @@ class _PlanState extends ConsumerState<_Plan> {
               value: _sel.contains(p.paso),
               onChanged: p.disponible ? (v) => setState(() => v == true ? _sel.add(p.paso) : _sel.remove(p.paso)) : null,
               title: Text(p.titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text(p.disponible ? p.detalle : '${p.detalle}\n${p.motivoNoDisponible}'),
-              isThreeLine: true,
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(p.disponible ? p.detalle : '${p.detalle}\n${p.motivoNoDisponible}',
+                    style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+              ),
             ),
           ),
         if (!a.shizuku.permitido) ...[

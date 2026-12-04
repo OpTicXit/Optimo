@@ -57,6 +57,8 @@ class Entrada extends StatelessWidget {
       );
 }
 
+/// Fila "etiqueta → valor". Si el valor no cabe en una línea junto a la etiqueta, se muestra
+/// debajo de ella (así no queda partido en una columna angosta a media pantalla).
 class Dato extends StatelessWidget {
   const Dato(this.etiqueta, this.valor, {super.key});
   final String etiqueta, valor;
@@ -64,19 +66,33 @@ class Dato extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Flexible(child: Text(etiqueta, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant))),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            valor,
-            textAlign: TextAlign.end,
-            style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-        ),
-      ]),
-    );
+    final estiloEtiqueta = t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant);
+    final estiloValor = t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600);
+    final escala = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(builder: (context, c) {
+      double ancho(String texto, TextStyle? estilo) => (TextPainter(
+            text: TextSpan(text: texto, style: estilo),
+            textDirection: TextDirection.ltr,
+            textScaler: escala,
+            maxLines: 1,
+          )..layout())
+              .width;
+      const separacion = 16.0;
+      final cabe = ancho(etiqueta, estiloEtiqueta) + separacion + ancho(valor, estiloValor) <= c.maxWidth;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: cabe
+            ? Row(children: [
+                Text(etiqueta, style: estiloEtiqueta),
+                const SizedBox(width: separacion),
+                Expanded(child: Text(valor, textAlign: TextAlign.end, style: estiloValor)),
+              ])
+            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(etiqueta, style: estiloEtiqueta),
+                const SizedBox(height: 2),
+                Text(valor, style: estiloValor),
+              ]),
+      );
+    });
   }
 }

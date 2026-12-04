@@ -1,6 +1,6 @@
 // Punto de entrada SOLO para generar capturas de pantalla (no se incluye en el AAB):
 //   flutter build web --no-web-resources-cdn -t tools/main_capturas.dart -o build/capturas
-// Parámetros: ?tab=0..3&tema=claro|oscuro&ruta=grandes|duplicados|categorias|capturas&intro=1
+// Parámetros: ?texto=1.3 (tamaño de letra)&tab=0..3&tema=claro|oscuro&ruta=grandes|duplicados|categorias|capturas&intro=1
 import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
@@ -16,6 +16,8 @@ import 'package:optimo/domain/entidades.dart';
 import 'package:optimo/domain/logica/duplicados.dart';
 import 'package:optimo/domain/servicios.dart';
 import 'package:optimo/presentation/bateria/bateria_page.dart';
+import 'package:optimo/presentation/bateria/mantenimiento_bateria_page.dart';
+import 'package:optimo/presentation/pantalla/pruebas_pantalla.dart';
 import 'package:optimo/presentation/desarrollador/desarrollador_page.dart';
 import 'package:optimo/presentation/pantalla/pantalla_page.dart';
 import 'package:optimo/presentation/limpiar/categorias_page.dart';
@@ -212,6 +214,9 @@ class _Revision implements ServicioRevision {
   Future<bool> fijarAnimaciones(double escala) async => false;
   @override
   Future<void> abrirAjuste(AjusteSistema ajuste) async {}
+
+  @override
+  Future<void> mantenerPantallaEncendida(bool si) async {}
 }
 
 class _Cache implements ServicioCache {
@@ -293,7 +298,16 @@ void main() {
     pestanaProvider.overrideWith(() => PestanaNotifier(int.tryParse(q['tab'] ?? '0') ?? 0)),
   ]);
   final navegador = GlobalKey<NavigatorState>();
-  runApp(UncontrolledProviderScope(container: contenedor, child: OptimoApp(navigatorKey: navegador)));
+  final escalaTexto = double.tryParse(q['texto'] ?? '') ?? 1;
+  runApp(UncontrolledProviderScope(
+    container: contenedor,
+    child: Builder(
+      builder: (ctx) => MediaQuery(
+        data: MediaQueryData.fromView(View.of(ctx)).copyWith(textScaler: TextScaler.linear(escalaTexto)),
+        child: OptimoApp(navigatorKey: navegador),
+      ),
+    ),
+  ));
   final ruta = switch (q['ruta']) {
     'grandes' => const GrandesPage(),
     'duplicados' => const DuplicadosPage(),
@@ -307,6 +321,9 @@ void main() {
     'desarrollador' => const DesarrolladorPage(),
     'bateria' => const BateriaPage(),
     'pantalla' => const PantallaPage(),
+    'bateria-fondo' => const MantenimientoBateriaPage(),
+    'medir' => const MedicionBateriaPage(),
+    'pixeles' => const ReparadorPixelesPage(),
     _ => null,
   };
   if (ruta != null) {

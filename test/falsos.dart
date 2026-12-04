@@ -258,6 +258,11 @@ class RevisionFalsa implements ServicioRevision {
 
   @override
   Future<void> abrirAjuste(AjusteSistema ajuste) async => abiertos.add(ajuste);
+
+  bool pantallaEncendida = false;
+
+  @override
+  Future<void> mantenerPantallaEncendida(bool si) async => pantallaEncendida = si;
 }
 
 class CacheFalsa implements ServicioCache {

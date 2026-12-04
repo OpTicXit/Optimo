@@ -251,4 +251,7 @@ class ServicioRevisionCanal implements ServicioRevision {
 
   @override
   Future<void> abrirAjuste(AjusteSistema ajuste) => canalAcciones.invokeMethod('abrirAjuste', {'ajuste': ajuste.name});
+
+  @override
+  Future<void> mantenerPantallaEncendida(bool si) => canalAcciones.invokeMethod('pantallaEncendida', {'si': si});
 }

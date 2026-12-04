@@ -130,43 +130,63 @@ Color colorVeredicto(Veredicto v) => switch (v) {
     };
 
 /// Tarjeta de una opción con su veredicto, explicación y control.
-class TarjetaOpcionDev extends StatelessWidget {
+class TarjetaOpcionDev extends StatefulWidget {
   const TarjetaOpcionDev(this.opcion, {super.key});
   final OpcionDev opcion;
 
   @override
+  State<TarjetaOpcionDev> createState() => _TarjetaOpcionDevState();
+}
+
+/// Muestra lo esencial (veredicto, nombre, qué hacer y el control). Qué hace la opción y lo que
+/// cuesta quedan en "Por qué", para que la lista no se vea saturada.
+class _TarjetaOpcionDevState extends State<TarjetaOpcionDev> {
+  bool _abierta = false;
+
+  @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final opcion = widget.opcion;
     final color = colorVeredicto(opcion.veredicto);
+    final secundario = t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: color.withValues(alpha: 0.6)),
-            ),
-            child: Text(nombresVeredicto[opcion.veredicto]!,
+          Row(children: [
+            Icon(Icons.circle, size: 9, color: color),
+            const SizedBox(width: 6),
+            Text(nombresVeredicto[opcion.veredicto]!,
                 style: t.textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w700)),
-          ),
-          const SizedBox(height: 10),
-          Text(opcion.nombre, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          ]),
           const SizedBox(height: 6),
-          Text(opcion.queHace),
-          const SizedBox(height: 8),
-          Text.rich(TextSpan(children: [
-            const TextSpan(text: 'Qué hacer: ', style: TextStyle(fontWeight: FontWeight.w700)),
-            TextSpan(text: opcion.recomendacion),
-          ])),
-          if (opcion.costo != null) ...[
-            const SizedBox(height: 6),
-            Text('Costo: ${opcion.costo}', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-          ],
+          Text(opcion.nombre, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(opcion.recomendacion, style: secundario),
           ControlOpcionDev(opcion),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            alignment: Alignment.topCenter,
+            child: _abierta
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(opcion.queHace, style: secundario),
+                      if (opcion.costo != null) ...[
+                        const SizedBox(height: 6),
+                        Text('Costo: ${opcion.costo}', style: secundario),
+                      ],
+                    ]),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+          TextButton.icon(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+            onPressed: () => setState(() => _abierta = !_abierta),
+            icon: Icon(_abierta ? Icons.expand_less : Icons.expand_more, size: 18),
+            label: Text(_abierta ? 'Ocultar' : 'Por qué'),
+          ),
         ]),
       ),
     );
@@ -226,7 +246,7 @@ class _ControlOpcionDevState extends ConsumerState<ControlOpcionDev> {
       TipoControl.refrescoMaximo => _refresco(valores),
       _ => _interruptor(valores),
     };
-    return Padding(padding: const EdgeInsets.only(top: 10), child: control);
+    return Padding(padding: const EdgeInsets.only(top: 6), child: control);
   }
 
   Widget _interruptor(Map<String, String?> valores) {
@@ -234,10 +254,10 @@ class _ControlOpcionDevState extends ConsumerState<ControlOpcionDev> {
     final encendido = o.encendido(valores);
     final distinto = o.recomendadoEncendido != null && o.recomendadoEncendido != encendido;
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-      borderRadius: BorderRadius.circular(14),
-      clipBehavior: Clip.antiAlias,
+      type: MaterialType.transparency,
       child: SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
         title: Text(encendido ? 'Activado' : 'Desactivado'),
         subtitle: distinto ? const Text('Está distinto de lo recomendado') : null,
         value: encendido,
@@ -271,10 +291,10 @@ class _ControlOpcionDevState extends ConsumerState<ControlOpcionDev> {
     final forzado = minimo >= max - 1;
     final originales = ref.watch(ajustesProvider.select((a) => a.originalesSistema)) ?? const {};
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-      borderRadius: BorderRadius.circular(14),
-      clipBehavior: Clip.antiAlias,
+      type: MaterialType.transparency,
       child: SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
         title: Text(forzado ? 'Siempre a $hz Hz' : 'Automático'),
         value: forzado,
         onChanged: _ocupado
@@ -291,4 +311,41 @@ class _ControlOpcionDevState extends ConsumerState<ControlOpcionDev> {
 String? _minimoOriginal(String? original, double max) {
   final v = double.tryParse(original ?? '');
   return v != null && v >= max - 1 ? null : original;
+}
+
+/// Fila compacta para listas dentro de una tarjeta: con Shizuku, un interruptor con el nombre y
+/// la recomendación; sin Shizuku, solo el texto.
+class FilaOpcionDev extends ConsumerWidget {
+  const FilaOpcionDev(this.opcion, {super.key});
+  final OpcionDev opcion;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context);
+    final valores = ref.watch(valoresSistemaProvider).value;
+    final sdk = ref.watch(infoProvider).value?.sdk ?? 99;
+    final subtitulo = Text(opcion.recomendacion, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant));
+    final titulo = Text(opcion.nombre, style: const TextStyle(fontWeight: FontWeight.w600));
+    if (opcion.tipo == TipoControl.interruptor && valores != null && sdk >= opcion.minSdk) {
+      return Material(
+        type: MaterialType.transparency,
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: titulo,
+          subtitle: subtitulo,
+          value: opcion.encendido(valores),
+          onChanged: (v) async {
+            final ok = await aplicarCambios(ref, [opcion.cambio(v)]);
+            if (ok == 0 && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tu teléfono no permitió este cambio.')));
+            }
+          },
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [titulo, const SizedBox(height: 2), subtitulo]),
+    );
+  }
 }

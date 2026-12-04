@@ -135,6 +135,9 @@ abstract class ServicioRevision {
   /// Modo avanzado: cambia la escala de las 3 animaciones. false si falta el permiso de ADB.
   Future<bool> fijarAnimaciones(double escala);
   Future<void> abrirAjuste(AjusteSistema ajuste);
+
+  /// Evita que la pantalla se apague mientras corre una prueba o un arreglo.
+  Future<void> mantenerPantallaEncendida(bool si);
 }
 
 enum EstadoPermiso { concedido, parcial, denegado, bloqueado }

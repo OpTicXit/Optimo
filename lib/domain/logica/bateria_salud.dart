@@ -107,5 +107,80 @@ const habitosBateria = [
   ('Activa la protección de carga', 'Casi todos los teléfonos actuales la traen ("Carga optimizada", "Proteger batería" o "Carga adaptable"). Es lo que más ayuda.'),
   ('Evita el calor', 'No juegues mientras carga, no la dejes al sol ni bajo la almohada. Quita la funda si se calienta.'),
   ('Usa un cargador de calidad', 'El original o uno certificado. Los genéricos pueden calentar la batería y causar toques fantasma en la pantalla.'),
-  ('No hace falta "calibrarla"', 'Descargarla a 0 % y cargarla a 100 % no la arregla: solo la desgasta. Las apps que prometen "reparar la batería" no pueden hacerlo.'),
+  ('No hace falta "calibrarla" seguido', 'Descargarla a 0 % no la arregla: solo la desgasta. Si el porcentaje salta de golpe, basta recalibrar el indicador una vez (abajo te decimos cómo). Las apps que prometen "reparar la batería" no pueden hacerlo.'),
+];
+
+// --- Medición de carga y consumo ---
+
+/// Mediana de las corrientes medidas (mA). null si hay menos de [minimo] lecturas válidas.
+int? medianaCorriente(List<int?> muestras, {int minimo = 5}) {
+  final v = [for (final m in muestras) if (m != null && m > 0) m]..sort();
+  if (v.length < minimo) return null;
+  final medio = v.length ~/ 2;
+  return v.length.isOdd ? v[medio] : ((v[medio - 1] + v[medio]) / 2).round();
+}
+
+enum VelocidadCarga { lenta, normal, rapida }
+
+/// Con menos de 700 mA es un cargador o cable de 5 W; sobre 1800 mA ya es carga rápida.
+VelocidadCarga velocidadCarga(int ma) => ma < 700 ? VelocidadCarga.lenta : (ma < 1800 ? VelocidadCarga.normal : VelocidadCarga.rapida);
+
+const textosVelocidad = {
+  VelocidadCarga.lenta: ('Carga lenta', 'Prueba con otro cable y con el cargador original. Un cable dañado o un puerto USB de computadora cargan así.'),
+  VelocidadCarga.normal: ('Carga normal', 'El cargador y el cable funcionan bien. Si tu teléfono admite carga rápida, el cargador original la daría.'),
+  VelocidadCarga.rapida: ('Carga rápida', 'El cargador y el cable dan carga rápida. Genera más calor: no juegues mientras carga.'),
+};
+
+/// Horas para que se descargue con este consumo.
+double? horasRestantes({required int? cargaMah, required int? consumoMa}) {
+  if (cargaMah == null || consumoMa == null || cargaMah <= 0 || consumoMa <= 0) return null;
+  return cargaMah / consumoMa;
+}
+
+/// Horas para llegar al 100 % con esta corriente. Aproximado: sobre 80 % la carga se hace más lenta.
+double? horasParaLlenar({required int? capacidadMah, required int nivel, required int? cargaMa}) {
+  if (capacidadMah == null || cargaMa == null || cargaMa <= 0 || nivel < 0 || nivel >= 100) return null;
+  return capacidadMah * (100 - nivel) / 100 / cargaMa;
+}
+
+/// "2 h 15 min", "40 min".
+String fmtHoras(double horas) {
+  final min = (horas * 60).round();
+  if (min < 60) return '$min min';
+  final h = min ~/ 60, m = min % 60;
+  return m == 0 ? '$h h' : '$h h $m min';
+}
+
+// --- Mantenimiento a fondo, paso a paso ---
+
+enum AccionPaso { medir, usoBateria, ahorro, appsSinUso, actualizacion, temperatura }
+
+class PasoBateria {
+  const PasoBateria(this.accion, this.titulo, this.texto, this.boton);
+  final AccionPaso accion;
+  final String titulo, texto, boton;
+}
+
+const pasosBateria = [
+  PasoBateria(AccionPaso.temperatura, 'Revisa la temperatura',
+      'En reposo debe estar por debajo de 37 °C. Si está más caliente sin usarlo, alguna app trabaja de fondo.', 'Ver ahora'),
+  PasoBateria(AccionPaso.usoBateria, 'Busca la app que más gasta',
+      'En el uso de batería, si una app que casi no abres aparece arriba, restringe su uso en segundo plano o desinstálala.',
+      'Abrir uso de batería'),
+  PasoBateria(AccionPaso.ahorro, 'Activa la protección de carga',
+      'Busca "Carga optimizada", "Proteger batería" o "Carga adaptable". Limita la carga al 80\u00A0% y es lo que más alarga su vida.',
+      'Abrir ajustes de batería'),
+  PasoBateria(AccionPaso.appsSinUso, 'Quita las apps que no usas',
+      'Muchas apps se despiertan solas para sincronizar y mostrar notificaciones aunque no las abras.', 'Ver apps sin uso'),
+  PasoBateria(AccionPaso.actualizacion, 'Actualiza el sistema',
+      'Las actualizaciones corrigen consumos excesivos. Revisa también la tienda de apps.', 'Buscar actualización'),
+  PasoBateria(AccionPaso.medir, 'Mide el cargador y el consumo',
+      'En un minuto sabes si el cable carga como debe y cuánto dura la batería con uso ligero.', 'Medir'),
+];
+
+/// Recalibrar el indicador de porcentaje. Solo corrige la lectura, no la batería.
+const pasosRecalibrar = [
+  'Cárgalo hasta 100 % y déjalo conectado una hora más.',
+  'Úsalo con normalidad hasta que baje a 5 % (no hace falta que se apague).',
+  'Cárgalo de un tirón hasta 100 %, sin desconectarlo.',
 ];

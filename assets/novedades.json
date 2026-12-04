@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.6.0",
+    "fecha": "2026-12-04",
+    "cambios": [
+      "Diseño más limpio: menos bordes y brillos, panel con menos elementos y explicaciones plegadas en las opciones de desarrollador.",
+      "Corregido: los datos (procesador, kernel, almacenamiento…) ya no quedan desalineados ni con palabras cortadas.",
+      "Batería a fondo: revisión paso a paso, medición del cargador y del consumo, y cómo recalibrar el indicador del % cuando salta.",
+      "Pantalla: prueba de precisión del toque, reparador de píxeles atascados, calibración (color, brillo automático, sensibilidad) y consejos contra la pantalla quemada."
+    ]
+  },
+  {
     "version": "1.5.0",
     "fecha": "2026-12-04",
     "cambios": [

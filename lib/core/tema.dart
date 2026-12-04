@@ -55,7 +55,7 @@ ThemeData temaOptimo(Brightness brillo, [AcentoNeon acento = AcentoNeon.verde]) 
     surfaceContainer: oscuro ? const Color(0xFF0E1426) : const Color(0xFFEDF2F8),
     surfaceContainerHigh: oscuro ? Paleta.superficieAlta : const Color(0xFFE4EBF4),
     surfaceContainerHighest: oscuro ? const Color(0xFF1A2440) : const Color(0xFFDAE3EE),
-    outlineVariant: oscuro ? primario.withValues(alpha: 0.22) : const Color(0xFFD3DCE8),
+    outlineVariant: oscuro ? Colors.white.withValues(alpha: 0.07) : const Color(0xFFDDE4EE),
   );
   return ThemeData(
     useMaterial3: true,
@@ -101,7 +101,7 @@ ThemeData temaOptimo(Brightness brillo, [AcentoNeon acento = AcentoNeon.verde]) 
 List<BoxShadow> brilloNeon(BuildContext context, {double intensidad = 1}) {
   final t = Theme.of(context);
   if (t.brightness != Brightness.dark) return const [];
-  return [BoxShadow(color: t.colorScheme.primary.withValues(alpha: 0.28 * intensidad), blurRadius: 22, spreadRadius: -4)];
+  return [BoxShadow(color: t.colorScheme.primary.withValues(alpha: 0.14 * intensidad), blurRadius: 24, spreadRadius: -4)];
 }
 
 /// Color según cuánto se usa algo (0-1).

@@ -9,6 +9,9 @@ import 'package:optimo/domain/logica/novedades.dart';
 import 'package:optimo/domain/servicios.dart';
 import 'package:optimo/domain/logica/desarrollador.dart';
 import 'package:optimo/presentation/bateria/bateria_page.dart';
+import 'package:optimo/presentation/bateria/mantenimiento_bateria_page.dart';
+import 'package:optimo/presentation/comun/tarjeta.dart';
+import 'package:optimo/domain/logica/pantalla.dart';
 import 'package:optimo/presentation/desarrollador/desarrollador_page.dart';
 import 'package:optimo/presentation/guiado/asistente_page.dart';
 import 'package:optimo/presentation/pantalla/pantalla_page.dart';
@@ -80,13 +83,13 @@ Future<Montaje> montar(
 late AjustesEnMemoria ultimoRepoAjustes;
 
 /// Desplaza la lista visible hasta `f`, lo centra y lo toca.
-Future<void> verYTocar(WidgetTester tester, Finder f, {bool primera = false}) async {
+Future<void> verYTocar(WidgetTester tester, Finder f, {bool primera = false, bool asentar = true}) async {
   final lista = find.byType(Scrollable).hitTestable();
   await tester.dragUntilVisible(f, primera ? lista.first : find.byType(Scrollable).last, const Offset(0, -250));
   await tester.ensureVisible(f);
   await tester.pumpAndSettle();
   await tester.tap(f);
-  await tester.pumpAndSettle();
+  if (asentar) await tester.pumpAndSettle();
 }
 
 Future<void> irA(WidgetTester tester, String pestana) async {
@@ -426,6 +429,9 @@ void main() {
     await tester.tap(find.text('Iniciar análisis completo'));
     await tester.pumpAndSettle();
     expect(find.text('Resultado del análisis'), findsOneWidget);
+    expect(find.textContaining('Google Tensor G3'), findsNothing); // va en "Más detalles"
+    await tester.tap(find.text('Más detalles del teléfono'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Google Tensor G3'), findsOneWidget);
     // el escaneo pesado de apps (íconos y tamaños) se hace una sola vez en todo el análisis
     expect(m.apps.llamadasUso, 1);
@@ -688,7 +694,7 @@ void main() {
     testWidgets('pantalla: datos, prueba táctil y multitáctil', (tester) async {
       await montar(tester);
       await abrir(tester, const PantallaPage());
-      expect(find.text('6.2"'), findsOneWidget);
+      expect(find.text('6,2"'), findsOneWidget);
       expect(find.text('HDR10, HLG'), findsOneWidget);
       await verYTocar(tester, find.text('Prueba táctil'));
       // un trazo de lado a lado marca una fila
@@ -763,7 +769,7 @@ void main() {
       await montar(tester, shizuku: conShizuku);
       tester.view.physicalSize = const Size(640, 1136);
       tester.view.devicePixelRatio = 2;
-      for (final p in const [DesarrolladorPage(), BateriaPage(), PantallaPage()]) {
+      for (final p in const [DesarrolladorPage(), BateriaPage(), PantallaPage(), MantenimientoBateriaPage(), MedicionBateriaPage(), ReparadorPixelesPage()]) {
         await abrir(tester, p);
         expect(tester.takeException(), isNull, reason: '$p');
         for (var i = 0; i < 6; i++) {
@@ -776,5 +782,113 @@ void main() {
       }
     });
   });
-}
 
+  group('1.6', () {
+    Future<void> abrir(WidgetTester tester, Widget pagina) async {
+      Navigator.of(tester.element(find.byType(Scaffold).first)).push(MaterialPageRoute<void>(builder: (_) => pagina));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('un dato largo va debajo de la etiqueta y uno corto en la misma línea', (tester) async {
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 300,
+            child: Column(children: [
+              Dato('Kernel', '5.10.240-android12-9-00038-gd39eb19e2e28-ab15938401'),
+              Dato('RAM', '2 GB'),
+            ]),
+          ),
+        ),
+      ));
+      final etiqueta = tester.getTopLeft(find.text('Kernel'));
+      final valor = tester.getTopLeft(find.textContaining('5.10.240'));
+      expect(valor.dy, greaterThan(etiqueta.dy)); // debajo
+      expect(valor.dx, etiqueta.dx); // alineado a la izquierda
+      expect(tester.getTopLeft(find.text('2 GB')).dy, closeTo(tester.getTopLeft(find.text('RAM')).dy, 1));
+      expect(tester.getTopRight(find.text('2 GB')).dx, closeTo(300, 1)); // pegado a la derecha
+    });
+
+    testWidgets('batería: medir la carga da la velocidad y mantiene la pantalla encendida', (tester) async {
+      final m = await montar(tester);
+      await abrir(tester, const BateriaPage(intervalo: Duration(hours: 1)));
+      await verYTocar(tester, find.text('Medir carga y consumo'));
+      Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+      await tester.pumpAndSettle();
+      await abrir(tester, const MedicionBateriaPage(duracion: Duration(seconds: 6), intervalo: Duration(seconds: 1)));
+      await tester.tap(find.text('Empezar'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('Midiendo la carga…'), findsOneWidget);
+      expect(m.revision.pantallaEncendida, isTrue);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(find.text('Carga normal'), findsOneWidget);
+      expect(find.text('≈ 1450 mA'), findsOneWidget);
+      expect(find.text('≈ 42 min'), findsOneWidget);
+      expect(m.revision.pantallaEncendida, isFalse);
+    });
+
+    testWidgets('batería a fondo: cada paso abre su ajuste y se marca hecho', (tester) async {
+      final m = await montar(tester);
+      await abrir(tester, const MantenimientoBateriaPage());
+      expect(find.text('0 de 6 pasos'), findsOneWidget);
+      await verYTocar(tester, find.text('Abrir uso de batería'));
+      expect(m.revision.abiertos, contains(AjusteSistema.usoBateria));
+      await tester.dragUntilVisible(find.text('1 de 6 pasos'), find.byType(Scrollable).last, const Offset(0, 300));
+      expect(find.text('1 de 6 pasos'), findsOneWidget);
+      await tester.dragUntilVisible(find.text('Recalibrar el indicador del %'), find.byType(Scrollable).last, const Offset(0, -300));
+      expect(find.textContaining('no repara la batería'), findsOneWidget);
+    });
+
+    testWidgets('pantalla: tocar los 9 objetivos exactos da un toque preciso', (tester) async {
+      await montar(tester);
+      await abrir(tester, const PantallaPage());
+      await verYTocar(tester, find.text('Precisión del toque'));
+      final area = tester.getSize(find.byType(Scaffold).last);
+      for (final (x, y) in objetivosPrecision) {
+        await tester.tapAt(Offset(x * area.width, y * area.height));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('El toque es preciso'), findsOneWidget);
+      expect(find.textContaining('Error promedio: 0,0 mm'), findsOneWidget);
+    });
+
+    testWidgets('pantalla: el reparador de píxeles avisa de los destellos y se detiene con doble toque', (tester) async {
+      final m = await montar(tester);
+      await abrir(tester, const PantallaPage());
+      await verYTocar(tester, find.text('Píxeles atascados'));
+      expect(find.textContaining('epilepsia fotosensible'), findsOneWidget);
+      await verYTocar(tester, find.text('Empezar'), asentar: false);
+      await tester.pump(const Duration(seconds: 1));
+      expect(m.revision.pantallaEncendida, isTrue);
+      expect(find.textContaining('doble toque para salir'), findsOneWidget);
+      await tester.tapAt(const Offset(20, 300));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(const Offset(20, 300));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(m.revision.pantallaEncendida, isFalse);
+      expect(find.text('Empezar'), findsOneWidget);
+    });
+
+    testWidgets('pantalla: calibración honesta y arreglos plegados', (tester) async {
+      await montar(tester);
+      await abrir(tester, const PantallaPage());
+      await tester.dragUntilVisible(find.text('Calibración'), find.byType(Scrollable).last, const Offset(0, -250));
+      expect(find.text('Calibración'), findsOneWidget);
+      expect(find.textContaining('ninguna app puede recalibrarlo'), findsOneWidget);
+      await verYTocar(tester, find.text('Evitar pantalla quemada (OLED)'));
+      expect(find.text('Usa el tema oscuro'), findsOneWidget);
+    });
+
+    testWidgets('el panel muestra 3 indicadores y 8 accesos sin cortar textos', (tester) async {
+      await montar(tester);
+      expect(find.text('Liberado'), findsNothing);
+      for (final a in ['Limpiar', 'Duplicadas', 'Batería', 'Pantalla', 'Juego y red', 'Perfiles', 'Revisión', 'Soporte']) {
+        expect(find.text(a), findsWidgets, reason: a);
+      }
+    });
+  });
+}

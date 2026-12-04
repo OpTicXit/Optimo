@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Kotlin-canales%20nativos-7F52FF?logo=kotlin" alt="Kotlin">
   <img src="https://img.shields.io/badge/Riverpod-3-0F766E" alt="Riverpod">
   <img src="https://img.shields.io/badge/Shizuku-opcional-34D399" alt="Shizuku opcional">
-  <img src="https://img.shields.io/badge/pruebas-111-34D399" alt="111 pruebas">
+  <img src="https://img.shields.io/badge/pruebas-128-34D399" alt="128 pruebas">
 </p>
 
 <h3 align="center">Libera espacio y entiende tu teléfono, con datos reales.<br>Sin "boost" de RAM, sin alertas falsas de virus y sin permiso de internet.</h3>
@@ -23,12 +23,17 @@
 
 ---
 
-## Novedades de la 1.5
+## Novedades de la 1.6
 
-- **Guía de opciones de desarrollador:** qué vale la pena para juegos, red, batería y pantalla, qué depende de tu uso y qué no tocar. Con Shizuku se cambian con un interruptor y se restauran.
-- **Batería:** estado en vivo, consumo en mA, capacidad y desgaste estimados, avisos de temperatura y hábitos que de verdad la cuidan.
-- **Pantalla:** prueba táctil por zonas, multitáctil, píxeles y manchas, y la frecuencia real en Hz.
-- **Ajustes del toque:** tiempo de mantener presionado, mostrar toques y qué revisar si la pantalla no responde.
+- **Diseño más limpio:** menos bordes y brillos, un panel con menos elementos y explicaciones plegadas. Los datos ya no quedan desalineados con letra grande.
+- **Batería a fondo:** revisión paso a paso, medición del cargador y del consumo en un minuto, y cómo recalibrar el indicador del % (solo la lectura, no la batería).
+- **Pantalla:** prueba de precisión del toque en milímetros, reparador de píxeles atascados (con aviso de destellos), calibración de lo que sí se puede ajustar y consejos contra la pantalla quemada.
+
+<details>
+<summary>Novedades de la 1.5</summary>
+
+- Guía de opciones de desarrollador, sección Batería con desgaste estimado, sección Pantalla con pruebas y ajustes del toque.
+</details>
 
 <details>
 <summary>Novedades de la 1.4</summary>
@@ -63,7 +68,7 @@ Cada opción con su veredicto: **vale la pena** (animaciones a 0,5x, modo de jue
 <td width="50%" valign="top">
 
 ### 🔋 Batería y 📱 pantalla
-Batería en vivo con capacidad de fábrica, capacidad estimada y desgaste (solo si el teléfono lo informa bien). Pantalla con prueba táctil por zonas, multitáctil, colores para píxeles muertos y pantalla quemada, frecuencia real y ajustes del toque.
+Batería en vivo con capacidad de fábrica, capacidad estimada y desgaste (solo si el teléfono lo informa bien). Medición del cargador y del consumo, y mantenimiento paso a paso. Pantalla con prueba táctil por zonas, precisión del toque, multitáctil, colores para píxeles muertos, reparador de píxeles atascados, frecuencia real y calibración honesta (ninguna app puede recalibrar el táctil).
 
 </td>
 </tr>
