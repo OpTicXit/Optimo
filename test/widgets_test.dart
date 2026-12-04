@@ -7,6 +7,12 @@ import 'package:optimo/domain/ajustes.dart';
 import 'package:optimo/domain/entidades.dart';
 import 'package:optimo/domain/logica/novedades.dart';
 import 'package:optimo/domain/servicios.dart';
+import 'package:optimo/domain/logica/desarrollador.dart';
+import 'package:optimo/presentation/bateria/bateria_page.dart';
+import 'package:optimo/presentation/desarrollador/desarrollador_page.dart';
+import 'package:optimo/presentation/guiado/asistente_page.dart';
+import 'package:optimo/presentation/pantalla/pantalla_page.dart';
+import 'package:optimo/presentation/pantalla/pruebas_pantalla.dart';
 import 'package:optimo/presentation/apps/cache_page.dart';
 import 'package:optimo/presentation/providers.dart';
 import 'package:optimo/presentation/soporte/soporte_page.dart';
@@ -626,4 +632,149 @@ void main() {
     expect(m.cache.sistema['global:private_dns_mode'], 'hostname');
     expect(m.cache.sistema['global:private_dns_specifier'], 'one.one.one.one');
   });
+
+  group('1.5', () {
+    const conShizuku = EstadoShizuku(instalado: true, activo: true, permitido: true);
+
+    Future<void> abrir(WidgetTester tester, Widget pagina) async {
+      Navigator.of(tester.element(find.byType(Scaffold).first)).push(MaterialPageRoute<void>(builder: (_) => pagina));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('el panel tiene accesos a batería, pantalla y juego y red', (tester) async {
+      await montar(tester);
+      await verYTocar(tester, find.text('Juego y red'), primera: true);
+      expect(find.text('Opciones de desarrollador'), findsOneWidget);
+      expect(find.text('Forzar frecuencia de actualización máxima'), findsOneWidget);
+      expect(find.text('Activa Shizuku para cambiarlas con un toque'), findsOneWidget);
+      expect(find.byType(Switch), findsNothing); // sin Shizuku solo la guía
+    });
+
+    testWidgets('guía: cambiar una opción guarda el original y se puede restaurar', (tester) async {
+      final m = await montar(tester, shizuku: conShizuku);
+      await abrir(tester, const DesarrolladorPage(categoria: CategoriaDev.red));
+      expect(find.text('Datos móviles siempre activos'), findsOneWidget);
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(m.cache.sistema['global:mobile_data_always_on'], '0');
+      final originales = ultimoRepoAjustes.leer().originalesSistema!;
+      expect(originales['global:mobile_data_always_on'], '1');
+      expect(originales.containsKey('global:wifi_scan_throttle_enabled'), isTrue);
+      await verYTocar(tester, find.text('Restaurar valores originales'));
+      expect(m.cache.sistema['global:mobile_data_always_on'], '1');
+      expect(ultimoRepoAjustes.leer().originalesSistema, isNull);
+    });
+
+    testWidgets('guía: animaciones a 0,5x desde la categoría juegos', (tester) async {
+      final m = await montar(tester, shizuku: conShizuku);
+      await abrir(tester, const DesarrolladorPage());
+      await tester.tap(find.text('0,5x'));
+      await tester.pumpAndSettle();
+      expect(m.cache.sistema['global:window_animation_scale'], '0.5');
+      expect(m.cache.sistema['global:animator_duration_scale'], '0.5');
+    });
+
+    testWidgets('batería: datos en vivo, capacidad estimada y desgaste', (tester) async {
+      await montar(tester);
+      await verYTocar(tester, find.text('Batería').at(1), primera: true); // acceso directo (el primero es el indicador)
+      expect(find.text('Cargando por USB'), findsOneWidget);
+      expect(find.text('Entrando: ≈ 1450 mA'), findsOneWidget);
+      expect(find.text('4575 mAh'), findsOneWidget);
+      expect(find.text('≈ 4211 mAh'), findsOneWidget);
+      expect(find.text('8 %'), findsOneWidget);
+      await verYTocar(tester, find.text('Abrir ajustes de batería'));
+    });
+
+    testWidgets('pantalla: datos, prueba táctil y multitáctil', (tester) async {
+      await montar(tester);
+      await abrir(tester, const PantallaPage());
+      expect(find.text('6.2"'), findsOneWidget);
+      expect(find.text('HDR10, HLG'), findsOneWidget);
+      await verYTocar(tester, find.text('Prueba táctil'));
+      // un trazo de lado a lado marca una fila
+      final g = await tester.startGesture(const Offset(5, 300));
+      await g.moveTo(const Offset(410, 300));
+      await g.up();
+      await tester.pump();
+      expect(find.textContaining('Pasa el dedo por toda la pantalla'), findsOneWidget);
+      await tester.tap(find.text('Terminar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Quedaron'), findsOneWidget);
+      await tester.tap(find.text('Listo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Salir'));
+      await tester.pumpAndSettle();
+      await verYTocar(tester, find.text('Multitáctil'));
+      final a = await tester.startGesture(const Offset(100, 200));
+      final b = await tester.startGesture(const Offset(300, 500));
+      await tester.pump();
+      expect(find.text('Máximo detectado: 2'), findsOneWidget);
+      await a.up();
+      await b.up();
+      await tester.pump();
+      expect(find.text('Dedos ahora: 0'), findsOneWidget);
+    });
+
+    testWidgets('pantalla: la prueba táctil completa dice que todo responde', (tester) async {
+      await montar(tester);
+      await abrir(tester, const PruebaTactilPage());
+      final tam = tester.getSize(find.byType(Listener).first);
+      for (var y = 10.0; y < tam.height; y += 20) {
+        final g = await tester.startGesture(Offset(1, y));
+        await g.moveTo(Offset(tam.width - 1, y));
+        await g.up();
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Toda la pantalla responde'), findsOneWidget);
+    });
+
+    testWidgets('pantalla: la frecuencia real se mide con los cuadros', (tester) async {
+      await montar(tester);
+      // la animación nunca se detiene: se usa pump en lugar de pumpAndSettle
+      Navigator.of(tester.element(find.byType(Scaffold).first))
+          .push(MaterialPageRoute<void>(builder: (_) => const PruebaFrecuenciaPage(declaradaHz: 120)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      for (var i = 0; i < 70; i++) {
+        await tester.pump(const Duration(microseconds: 8333));
+      }
+      expect(find.text('120 Hz'), findsOneWidget);
+      expect(find.textContaining('por debajo de su máximo'), findsNothing);
+    });
+
+    testWidgets('pantalla: ajustes del toque con Shizuku', (tester) async {
+      final m = await montar(tester, shizuku: conShizuku);
+      await abrir(tester, const PantallaPage());
+      await verYTocar(tester, find.text('Largo'));
+      expect(m.cache.sistema['secure:long_press_timeout'], '1500');
+      await verYTocar(tester, find.text('Abrir ajustes de pantalla'));
+      expect(m.revision.abiertos, contains(AjusteSistema.pantalla));
+    });
+
+    testWidgets('el asistente tiene guías de juegos y de pantalla', (tester) async {
+      await montar(tester);
+      await abrir(tester, const AsistentePage());
+      expect(find.text('Jugar mejor'), findsOneWidget);
+      await verYTocar(tester, find.text('Revisar la pantalla'));
+      expect(find.text('Prueba táctil'), findsOneWidget);
+    });
+
+    testWidgets('las pantallas nuevas caben en un teléfono pequeño (320 dp)', (tester) async {
+      await montar(tester, shizuku: conShizuku);
+      tester.view.physicalSize = const Size(640, 1136);
+      tester.view.devicePixelRatio = 2;
+      for (final p in const [DesarrolladorPage(), BateriaPage(), PantallaPage()]) {
+        await abrir(tester, p);
+        expect(tester.takeException(), isNull, reason: '$p');
+        for (var i = 0; i < 6; i++) {
+          await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: '$p');
+        }
+        Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+        await tester.pumpAndSettle();
+      }
+    });
+  });
 }
+

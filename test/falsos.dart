@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:optimo/data/almacen_local.dart';
 import 'package:optimo/domain/entidades.dart';
 import 'package:optimo/domain/logica/analizador.dart';
+import 'package:optimo/domain/logica/bateria_salud.dart';
+import 'package:optimo/domain/logica/pantalla.dart';
 import 'package:optimo/domain/servicios.dart';
 
 const gb = 1024 * 1024 * 1024, mb = 1024 * 1024;
@@ -37,6 +39,27 @@ class DispositivoFalso implements ServicioDispositivo {
         voltajeMv: 4123,
         tecnologia: 'Li-ion',
         ciclos: 212,
+      );
+  @override
+  Future<DetalleBateria> bateriaDetalle() async => DetalleBateria(
+        bateria: await bateria(),
+        capacidadDisenoMah: 4575,
+        cargaActualMah: 3200,
+        corrienteMa: 1450,
+      );
+  @override
+  Future<InfoPantalla> pantalla() async => const InfoPantalla(
+        anchoPx: 1080,
+        altoPx: 2400,
+        xdpi: 428.6,
+        ydpi: 427.2,
+        densidadDpi: 420,
+        refrescoHz: 120,
+        frecuencias: [60, 120],
+        hdr: ['HDR10', 'HLG'],
+        colorAmplio: true,
+        brillo: 128,
+        brilloAuto: true,
       );
   @override
   Future<InfoDispositivo> info() async => InfoDispositivo(
