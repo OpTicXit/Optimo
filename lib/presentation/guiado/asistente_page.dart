@@ -1,12 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/tema.dart';
+import '../../domain/logica/desarrollador.dart';
 import '../apps/cache_page.dart';
+import '../bateria/bateria_page.dart';
+import '../desarrollador/desarrollador_page.dart';
 import '../limpiar/duplicados_page.dart';
 import '../limpiar/grandes_page.dart';
 import '../limpiar/meses_page.dart';
 import '../mantenimiento/mantenimiento_page.dart';
+import '../pantalla/pantalla_page.dart';
+import '../pantalla/pruebas_pantalla.dart';
 import '../revision/revision_page.dart';
+import '../sistema/sistema_page.dart';
 import '../soporte/soporte_page.dart';
 
 /// Un paso de una guía: qué es, por qué sirve y a dónde lleva.
@@ -44,10 +50,28 @@ final guias = [
         'Hacer mantenimiento', () => const MantenimientoPage()),
   ]),
   Guia(Icons.battery_charging_full, 'Cuidar la batería', 'La batería me dura poco', [
-    PasoGuia('Revisa temperatura y ahorro', 'El calor gasta batería y baja el rendimiento. La revisión te dice si el teléfono está caliente y si el ahorro de batería está activo.',
-        'Ver revisión', () => const RevisionPage()),
-    PasoGuia('Apps que no usas', 'Algunas apps siguen activas en segundo plano aunque no las abras. Quitar las que no usas ayuda a la batería.',
-        'Ver apps sin usar', () => const RevisionPage()),
+    PasoGuia('Mira cómo está tu batería', 'Temperatura, consumo en vivo y desgaste estimado. Si algo está mal, te lo dice con un aviso.',
+        'Ver mi batería', () => const BateriaPage()),
+    PasoGuia('Activa lo que ahorra de verdad', 'Batería adaptable activada, datos móviles que se apagan con Wi-Fi y, si hace falta, el perfil de ahorro.',
+        'Ajustes de batería', () => const DesarrolladorPage(categoria: CategoriaDev.bateria)),
+    PasoGuia('Cuídala a largo plazo', 'Entre 20 % y 80 %, sin calor y con la protección de carga de tu teléfono. Te mostramos dónde está.',
+        'Ver consejos', () => const BateriaPage()),
+  ]),
+  Guia(Icons.sports_esports_outlined, 'Jugar mejor', 'Quiero más fluidez en los juegos', [
+    PasoGuia('Lo que sirve de las opciones de desarrollador', 'Animaciones a 0,5x y frecuencia máxima ayudan; otras opciones famosas no sirven o gastan batería. Te decimos cuál es cuál.',
+        'Ver la guía', () => const DesarrolladorPage()),
+    PasoGuia('Perfil Juegos y modo rendimiento', 'Con un toque: pantalla a su máximo de Hz, sin ahorro de batería y modo rendimiento en tus juegos.',
+        'Abrir perfiles', () => const SistemaPage()),
+    PasoGuia('Mejora la conexión', 'DNS rápido y datos móviles siempre listos para que no se corte al cambiar de Wi-Fi a datos.',
+        'Ajustes de red', () => const DesarrolladorPage(categoria: CategoriaDev.red)),
+  ]),
+  Guia(Icons.smartphone, 'Revisar la pantalla', 'El toque falla o veo manchas', [
+    PasoGuia('Prueba táctil', 'Pasa el dedo por toda la pantalla. Si una zona nunca se marca, es un fallo físico del panel.',
+        'Hacer la prueba', () => const PruebaTactilPage()),
+    PasoGuia('Píxeles y manchas', 'Colores sólidos para encontrar píxeles muertos, manchas o pantalla quemada.',
+        'Ver colores', () => const PruebaColoresPage()),
+    PasoGuia('Ajustes y arreglos', 'Sensibilidad para protectores, tiempo de mantener presionado y qué revisar si el toque falla.',
+        'Ajustes de pantalla', () => const PantallaPage()),
   ]),
   Guia(Icons.support_agent, 'Necesito ayuda', 'Quiero hablar con alguien', [
     PasoGuia('Soporte por WhatsApp', 'Te atendemos personalmente. El mensaje sale con la versión de Optimo y tu modelo de teléfono para ayudarte más rápido.',

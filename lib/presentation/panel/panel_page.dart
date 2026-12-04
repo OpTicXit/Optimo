@@ -12,14 +12,18 @@ import '../apps/cache_page.dart';
 import '../comun/logo.dart';
 import '../comun/tarjeta.dart';
 import '../guiado/asistente_page.dart';
+import '../bateria/bateria_page.dart';
+import '../desarrollador/desarrollador_page.dart';
 import '../guiado/consejo.dart';
 import '../limpiar/categorias_page.dart';
 import '../limpiar/duplicados_page.dart';
 import '../mantenimiento/mantenimiento_notifier.dart';
 import '../mantenimiento/mantenimiento_page.dart';
 import '../novedades/novedades_page.dart';
+import '../pantalla/pantalla_page.dart';
 import '../providers.dart';
 import '../revision/revision_page.dart';
+import '../sistema/sistema_page.dart';
 import '../soporte/soporte_page.dart';
 
 void _ir(BuildContext context, Widget pagina) =>
@@ -275,13 +279,16 @@ class _Indicadores extends ConsumerWidget {
       (Icons.cached, 'Caché', cache == null || cache == 0 ? '—' : fmtBytes(cache), null),
       (Icons.eco_outlined, 'Liberado', liberado == 0 ? '0 B' : fmtBytes(liberado), Paleta.menta),
     ];
-    return GridView.count(
-      crossAxisCount: 3,
+    // Alto fijo (no proporcional al ancho) para que el texto quepa también en pantallas angostas.
+    return GridView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 1.05,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        mainAxisExtent: 104,
+      ),
       children: [for (final (icono, etiqueta, valor, color) in items) _Indicador(icono, etiqueta, valor, color)],
     );
   }
@@ -330,9 +337,14 @@ class _Accesos extends ConsumerWidget {
       (Icons.cached, 'Caché', () => _ir(context, const CachePage())),
       (Icons.apps, 'Apps', () => ref.read(pestanaProvider.notifier).ir(2)),
       (Icons.support_agent, 'Soporte', () => _ir(context, const SoportePage())),
+      (Icons.battery_charging_full, 'Batería', () => _ir(context, const BateriaPage())),
+      (Icons.smartphone, 'Pantalla', () => _ir(context, const PantallaPage())),
+      (Icons.sports_esports_outlined, 'Juego y red', () => _ir(context, const DesarrolladorPage())),
+      (Icons.tune, 'Perfiles', () => _ir(context, const SistemaPage())),
+      (Icons.health_and_safety_outlined, 'Revisión', () => _ir(context, const RevisionPage())),
     ];
-    return Row(children: [
-      for (final (icono, texto, accion) in items)
+    Widget fila(Iterable<(IconData, String, VoidCallback)> lista) => Row(children: [
+      for (final (icono, texto, accion) in lista)
         Expanded(
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
@@ -356,6 +368,7 @@ class _Accesos extends ConsumerWidget {
           ),
         ),
     ]);
+    return Column(children: [fila(items.take(5)), fila(items.skip(5))]);
   }
 }
 
@@ -532,6 +545,8 @@ class _TarjetaBateria extends ConsumerWidget {
     return Tarjeta(
       titulo: 'Batería',
       icono: Icons.battery_std_outlined,
+      alTocar: () => _ir(context, const BateriaPage()),
+      accion: const Icon(Icons.chevron_right),
       child: switch (b) {
         AsyncData(:final value) when value.nivel >= 0 => Column(
             children: [
