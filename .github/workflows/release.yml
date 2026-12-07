@@ -83,6 +83,9 @@ jobs:
           cp build/app/outputs/flutter-apk/app-github-release.apk dist/optimo-${{ steps.version.outputs.nombre }}-github.apk
           cp build/app/outputs/bundle/playRelease/app-play-release.aab dist/optimo-${{ steps.version.outputs.nombre }}-play.aab
 
+      - name: Revisar el APK (clases que se crean por reflexión)
+        run: python3 tools/revisar_apk.py dist/*-github.apk
+
       - name: Verificar la firma
         run: |
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)

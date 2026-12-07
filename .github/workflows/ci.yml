@@ -48,6 +48,10 @@ jobs:
           flutter build appbundle --release --flavor play
           flutter build apk --release --flavor play
           flutter build apk --release --flavor github
+      - name: Revisar los APK (clases que se crean por reflexión)
+        run: |
+          python3 tools/revisar_apk.py build/app/outputs/flutter-apk/app-play-release.apk
+          python3 tools/revisar_apk.py build/app/outputs/flutter-apk/app-github-release.apk
       - name: Permisos del manifiesto final (play no debe tener INTERNET)
         run: |
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)

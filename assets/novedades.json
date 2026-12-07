@@ -3,7 +3,7 @@
     "version": "1.8.1",
     "fecha": "2026-12-07",
     "cambios": [
-      "Corregido: Optimo podía cerrarse una y otra vez. El registro del historial de batería ya no arranca con la app; solo se inicia si lo activas.",
+      "Corregido: Optimo se cerraba una y otra vez al abrirla después de actualizar a la 1.8.0. El historial de batería ahora solo se inicia si lo activas.",
       "Si Optimo se cierra por un error, el panel te avisa y puedes copiar el detalle para enviarlo a soporte.",
       "Lanzador de juegos más seguro: guarda cada cambio al momento y, si la resolución quedó cambiada, ofrece volver a la original con un toque."
     ]
