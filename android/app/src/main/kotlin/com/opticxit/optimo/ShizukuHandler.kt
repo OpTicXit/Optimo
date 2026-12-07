@@ -41,6 +41,9 @@ class ShizukuHandler(private val ctx: Context) : MethodChannel.MethodCallHandler
             "leerAjustes" -> leerAjustes(call.argument<List<String>>("claves") ?: emptyList(), result)
             "escribirAjuste" -> escribirAjuste(call.argument<String>("clave") ?: "", call.argument<String>("valor"), result)
             "modoJuego" -> modoJuego(call.argument<String>("paquete") ?: "", call.argument<String>("modo") ?: "", result)
+            "listasPaquetes" -> listasPaquetes(result)
+            "accionPaquete" -> accionPaquete(call.argument<String>("accion") ?: "", call.argument<String>("paquete") ?: "", result)
+            "segundoPlano" -> segundoPlano(call.argument<List<String>>("paquetes") ?: emptyList(), result)
             else -> result.notImplemented()
         }
     }
@@ -201,6 +204,89 @@ class ShizukuHandler(private val ctx: Context) : MethodChannel.MethodCallHandler
         Thread {
             val ok = correr(arrayOf("cmd", "game", "mode", modo, paquete))
             android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(ok) }
+        }.start()
+    }
+
+    // --- debloat, segundo plano y compilación ---
+
+    /** Apps preinstaladas que se pueden desactivar o quitar. Igual que appsPreinstaladas en debloat.dart. */
+    private val desactivables = setOf(
+        "com.facebook.appmanager", "com.facebook.services", "com.facebook.system", "com.facebook.katana",
+        "com.microsoft.skydrive", "com.microsoft.office.officehubrow", "com.linkedin.android",
+        "com.netflix.partner.activation", "com.netflix.mediaclient", "com.amazon.mShop.android.shopping",
+        "com.amazon.appmanager", "com.spotify.music", "com.booking", "com.zhiliaoapp.musically",
+        "com.google.android.apps.tachyon", "com.google.android.videos", "com.google.android.apps.youtube.music",
+        "com.google.android.apps.magazines", "com.google.android.apps.podcasts", "com.google.android.apps.subscriptions.red",
+        "com.google.android.keep", "com.google.android.apps.docs",
+        "com.samsung.android.bixby.agent", "com.samsung.android.app.spage", "com.samsung.android.visionintelligence",
+        "com.samsung.android.bixbyvision.framework", "com.samsung.android.arzone", "com.samsung.android.aremoji",
+        "com.samsung.android.app.tips", "com.samsung.android.tvplus", "com.samsung.android.voc",
+        "com.samsung.android.kidsinstaller",
+        "com.miui.analytics", "com.miui.msa.global", "com.miui.videoplayer", "com.miui.player", "com.mi.globalbrowser",
+        "com.xiaomi.glgm", "com.xiaomi.mipicks", "com.facemoji.lite.xiaomi",
+    )
+
+    private val formatoPaquete = Regex("^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$")
+
+    /** Salida cruda de `pm list packages`: activas, desactivadas, todas (con las quitadas) y las instaladas por el usuario. */
+    private fun listasPaquetes(result: MethodChannel.Result) {
+        if (!permitido()) {
+            result.success(null)
+            return
+        }
+        Thread {
+            val r = mapOf(
+                "activas" to correrSalida(arrayOf("pm", "list", "packages", "-e")),
+                "desactivadas" to correrSalida(arrayOf("pm", "list", "packages", "-d")),
+                "todas" to correrSalida(arrayOf("pm", "list", "packages", "-u")),
+                "usuario" to correrSalida(arrayOf("pm", "list", "packages", "-3")),
+            )
+            android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(r) }
+        }.start()
+    }
+
+    /** true si el paquete está instalado por el usuario (no es del sistema). */
+    private fun deUsuario(paquete: String): Boolean =
+        correrSalida(arrayOf("pm", "list", "packages", "-3"))?.lines()?.any { it.trim() == "package:$paquete" } == true
+
+    private fun accionPaquete(accion: String, paquete: String, result: MethodChannel.Result) {
+        if (!permitido() || !formatoPaquete.matches(paquete) || paquete == ctx.packageName) {
+            result.success(false)
+            return
+        }
+        Thread {
+            val comando: Array<String>? = when (accion) {
+                // debloat: solo apps de la lista
+                "desactivar" -> if (paquete in desactivables) arrayOf("pm", "disable-user", "--user", "0", paquete) else null
+                "activar" -> if (paquete in desactivables) arrayOf("pm", "enable", "--user", "0", paquete) else null
+                // solo apps del sistema: en una app normal "uninstall --user 0" la borra del todo y no se podría restaurar
+                "quitar" -> if (paquete in desactivables && !deUsuario(paquete)) arrayOf("pm", "uninstall", "-k", "--user", "0", paquete) else null
+                "restaurar" -> if (paquete in desactivables) arrayOf("cmd", "package", "install-existing", "--user", "0", paquete) else null
+                // segundo plano y compilación: solo apps instaladas por el usuario
+                "restringir" -> if (deUsuario(paquete)) arrayOf("cmd", "appops", "set", paquete, "RUN_ANY_IN_BACKGROUND", "ignore") else null
+                "permitir" -> if (deUsuario(paquete)) arrayOf("cmd", "appops", "set", paquete, "RUN_ANY_IN_BACKGROUND", "allow") else null
+                "compilarMaximo" -> if (deUsuario(paquete)) arrayOf("cmd", "package", "compile", "-m", "speed", "-f", paquete) else null
+                "compilarNormal" -> if (deUsuario(paquete)) arrayOf("cmd", "package", "compile", "-m", "speed-profile", "-f", paquete) else null
+                else -> null
+            }
+            val salida = comando?.let { correrSalida(it) }
+            // pm y cmd a veces terminan con código 0 aunque fallen: se revisa el texto
+            val ok = salida != null && !salida.contains("Failure") && !salida.contains("Exception") && !salida.contains("Error")
+            android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(ok) }
+        }.start()
+    }
+
+    /** Qué apps tienen el segundo plano restringido (RUN_ANY_IN_BACKGROUND = ignore). */
+    private fun segundoPlano(paquetes: List<String>, result: MethodChannel.Result) {
+        if (!permitido() || paquetes.any { !formatoPaquete.matches(it) }) {
+            result.success(null)
+            return
+        }
+        Thread {
+            val r = paquetes.take(300).associateWith { p ->
+                correrSalida(arrayOf("cmd", "appops", "get", p, "RUN_ANY_IN_BACKGROUND"))?.contains("ignore") == true
+            }
+            android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(r) }
         }.start()
     }
 

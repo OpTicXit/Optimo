@@ -1,3 +1,5 @@
+import 'logica/rendimiento.dart';
+
 enum ModoTema { sistema, claro, oscuro }
 
 /// Acento neón (mismo orden que AcentoNeon en core/tema.dart).
@@ -17,6 +19,8 @@ class Ajustes {
     this.originalesSistema,
     this.perfilActivo,
     this.modosJuego = const {},
+    this.benchmarks = const [],
+    this.compilados = const {},
   });
 
   /// Tamaño mínimo para "archivos grandes".
@@ -44,6 +48,12 @@ class Ajustes {
   /// Modo de juego elegido por paquete.
   final Map<String, String> modosJuego;
 
+  /// Resultados del benchmark, el más nuevo primero.
+  final List<ResultadoBenchmark> benchmarks;
+
+  /// Juegos compilados al máximo con Optimo (para poder volverlos a lo normal).
+  final Set<String> compilados;
+
   static const opcionesMb = [10, 25, 50, 100, 250, 500, 1000];
   static const opcionesMeses = [3, 6, 12, 24];
 
@@ -61,6 +71,8 @@ class Ajustes {
     String? perfilActivo,
     bool borrarPerfil = false,
     Map<String, String>? modosJuego,
+    List<ResultadoBenchmark>? benchmarks,
+    Set<String>? compilados,
   }) =>
       Ajustes(
         umbralGrandesMb: umbralGrandesMb ?? this.umbralGrandesMb,
@@ -74,6 +86,8 @@ class Ajustes {
         originalesSistema: borrarOriginales ? null : (originalesSistema ?? this.originalesSistema),
         perfilActivo: borrarPerfil ? null : (perfilActivo ?? this.perfilActivo),
         modosJuego: modosJuego ?? this.modosJuego,
+        benchmarks: benchmarks ?? this.benchmarks,
+        compilados: compilados ?? this.compilados,
       );
 
   Map<String, Object?> toJson() => {
@@ -88,6 +102,8 @@ class Ajustes {
         'originales': originalesSistema,
         'perfil': perfilActivo,
         'juegos': modosJuego,
+        'bench': [for (final b in benchmarks) b.toJson()],
+        'compilados': compilados.toList(),
       };
 
   factory Ajustes.fromJson(Map<String, Object?> j) => Ajustes(
@@ -102,6 +118,11 @@ class Ajustes {
         originalesSistema: (j['originales'] as Map?)?.map((k, v) => MapEntry(k as String, v as String?)),
         perfilActivo: j['perfil'] as String?,
         modosJuego: ((j['juegos'] as Map?) ?? const {}).map((k, v) => MapEntry(k as String, v as String)),
+        benchmarks: [
+          for (final b in (j['bench'] as List?) ?? const [])
+            ResultadoBenchmark.fromJson((b as Map).map((k, v) => MapEntry(k as String, v))),
+        ],
+        compilados: {for (final c in (j['compilados'] as List?) ?? const []) c as String},
       );
 }
 

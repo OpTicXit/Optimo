@@ -11,6 +11,7 @@ import 'package:optimo/app.dart';
 import 'package:optimo/data/almacen_local.dart';
 import 'package:optimo/domain/logica/bateria_salud.dart';
 import 'package:optimo/domain/logica/pantalla.dart';
+import 'package:optimo/domain/logica/rendimiento.dart';
 import 'package:optimo/domain/ajustes.dart';
 import 'package:optimo/domain/entidades.dart';
 import 'package:optimo/domain/logica/duplicados.dart';
@@ -25,6 +26,9 @@ import 'package:optimo/presentation/limpiar/duplicados_page.dart';
 import 'package:optimo/presentation/limpiar/grandes_page.dart';
 import 'package:optimo/presentation/limpiar/meses_page.dart';
 import 'package:optimo/presentation/providers.dart';
+import 'package:optimo/presentation/rendimiento/apps_rendimiento_page.dart';
+import 'package:optimo/presentation/rendimiento/benchmark_page.dart';
+import 'package:optimo/presentation/rendimiento/rendimiento_page.dart';
 import 'package:optimo/presentation/mantenimiento/mantenimiento_notifier.dart';
 import 'package:optimo/presentation/mantenimiento/mantenimiento_page.dart';
 import 'package:optimo/presentation/revision/revision_page.dart';
@@ -219,6 +223,44 @@ class _Revision implements ServicioRevision {
   Future<void> mantenerPantallaEncendida(bool si) async {}
 }
 
+class _Rendimiento implements ServicioRendimiento {
+  final _desactivadas = <String>{'com.miui.analytics'};
+  @override
+  Future<EstadoRendimiento> estado() async => const EstadoRendimiento(
+        termico: EstadoTermico.normal,
+        presionTermica: 0.38,
+        nucleos: [
+          Nucleo(actualMhz: 1100, maxMhz: 2000), Nucleo(actualMhz: 600, maxMhz: 2000), Nucleo(actualMhz: 1500, maxMhz: 2000),
+          Nucleo(actualMhz: 900, maxMhz: 2000), Nucleo(actualMhz: 2300, maxMhz: 2850), Nucleo(actualMhz: 1700, maxMhz: 2850),
+          Nucleo(), Nucleo(actualMhz: 3050, maxMhz: 3050),
+        ],
+        temperaturaBateria: 33.1,
+        encendidoDesde: Duration(days: 2, hours: 4),
+      );
+  @override
+  Future<ListasPaquetes?> listas() async {
+    const todas = {'com.facebook.appmanager', 'com.facebook.services', 'com.facebook.system', 'com.miui.analytics',
+      'com.miui.msa.global', 'com.mi.globalbrowser', 'com.google.android.apps.tachyon', 'com.netflix.partner.activation'};
+    return ListasPaquetes(
+      activas: todas.difference(_desactivadas), desactivadas: {..._desactivadas}, todas: todas, usuario: const {'com.ejemplo.juego'});
+  }
+  @override
+  Future<bool> accion(AccionPaquete accion, String paquete) async => true;
+  @override
+  Future<Map<String, bool>?> segundoPlano(List<String> paquetes) async => {for (final p in paquetes) p: false};
+}
+
+class _Benchmark implements ServicioBenchmark {
+  @override
+  Future<int> cpuUnNucleo(Duration d) async => 412 * 100 * d.inMilliseconds;
+  @override
+  Future<int> cpuMultinucleo(Duration d) async => 2650 * 100 * d.inMilliseconds;
+  @override
+  Future<double> memoria(Duration d) async => 14.2;
+  @override
+  Future<(double, int)?> almacenamiento() async => (1240.0, 5800);
+}
+
 class _Cache implements ServicioCache {
   @override
   Future<EstadoShizuku> estado() async => const EstadoShizuku(instalado: true, activo: true, permitido: true);
@@ -288,12 +330,20 @@ void main() {
     servicioRevisionProvider.overrideWithValue(_Revision()),
     servicioCacheProvider.overrideWithValue(_Cache()),
     servicioActualizacionesProvider.overrideWithValue(_Actualizaciones()),
+    servicioRendimientoProvider.overrideWithValue(_Rendimiento()),
+    servicioBenchmarkProvider.overrideWithValue(_Benchmark()),
     repoHistorialProvider.overrideWithValue(historial),
     repoAjustesProvider.overrideWithValue(AjustesEnMemoria(Ajustes(
       introVista: q['intro'] != '1',
       tema: q['tema'] == 'claro' ? ModoTema.claro : ModoTema.oscuro,
       modoGuiado: q['guiado'] == '1',
       acento: Acento.values.asNameMap()[q['acento']] ?? Acento.verde,
+      benchmarks: [
+        ResultadoBenchmark(fecha: DateTime(2026, 12, 7, 10, 30), cpuUnNucleo: 412, cpuMultinucleo: 2650, memoriaGbs: 14.2,
+            escrituraMbs: 1240, aleatoriaIops: 5800),
+        ResultadoBenchmark(fecha: DateTime(2026, 12, 6, 21, 5), cpuUnNucleo: 405, cpuMultinucleo: 2310, memoriaGbs: 13.9,
+            escrituraMbs: 980, aleatoriaIops: 4100),
+      ],
     ))),
     pestanaProvider.overrideWith(() => PestanaNotifier(int.tryParse(q['tab'] ?? '0') ?? 0)),
   ]);
@@ -324,6 +374,9 @@ void main() {
     'bateria-fondo' => const MantenimientoBateriaPage(),
     'medir' => const MedicionBateriaPage(),
     'pixeles' => const ReparadorPixelesPage(),
+    'rendimiento' => const RendimientoPage(),
+    'benchmark' => const BenchmarkPage(),
+    'debloat' => const DebloatPage(),
     _ => null,
   };
   if (ruta != null) {

@@ -1,5 +1,6 @@
 import 'entidades.dart';
 import 'logica/bateria_salud.dart';
+import 'logica/rendimiento.dart';
 import 'logica/pantalla.dart';
 
 /// Contratos con la plataforma (Android). Las implementaciones reales usan
@@ -159,4 +160,41 @@ abstract class RepositorioHistorial {
   List<RegistroLimpieza> todos();
   Future<void> agregar(RegistroLimpieza r);
   Future<void> borrarTodo();
+}
+
+/// Listas de `pm list packages` (salida cruda; la interpreta debloat.dart).
+class ListasPaquetes {
+  const ListasPaquetes({required this.activas, required this.desactivadas, required this.todas, required this.usuario});
+  final Set<String> activas, desactivadas, todas, usuario;
+}
+
+enum AccionPaquete { desactivar, activar, quitar, restaurar, restringir, permitir, compilarMaximo, compilarNormal }
+
+/// Rendimiento: lecturas del sistema (sin permisos) y acciones sobre apps (con Shizuku).
+abstract class ServicioRendimiento {
+  Future<EstadoRendimiento> estado();
+
+  /// null si Shizuku no está listo.
+  Future<ListasPaquetes?> listas();
+
+  /// false si Android o la lista cerrada de Optimo no lo permitió.
+  Future<bool> accion(AccionPaquete accion, String paquete);
+
+  /// Paquete → true si tiene el segundo plano restringido. null si Shizuku no está listo.
+  Future<Map<String, bool>?> segundoPlano(List<String> paquetes);
+}
+
+/// Mediciones del benchmark (corren en hilos aparte).
+abstract class ServicioBenchmark {
+  /// Operaciones de un núcleo durante [d].
+  Future<int> cpuUnNucleo(Duration d);
+
+  /// Operaciones de todos los núcleos a la vez durante [d].
+  Future<int> cpuMultinucleo(Duration d);
+
+  /// GB/s copiando memoria.
+  Future<double> memoria(Duration d);
+
+  /// Escritura secuencial (MB/s) y aleatoria de 4 KB (operaciones/s). null si no hay espacio.
+  Future<(double, int)?> almacenamiento();
 }

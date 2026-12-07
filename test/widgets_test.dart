@@ -18,6 +18,9 @@ import 'package:optimo/presentation/pantalla/pantalla_page.dart';
 import 'package:optimo/presentation/pantalla/pruebas_pantalla.dart';
 import 'package:optimo/presentation/apps/cache_page.dart';
 import 'package:optimo/presentation/providers.dart';
+import 'package:optimo/presentation/rendimiento/apps_rendimiento_page.dart';
+import 'package:optimo/presentation/rendimiento/benchmark_page.dart';
+import 'package:optimo/presentation/rendimiento/rendimiento_page.dart';
 import 'package:optimo/presentation/soporte/soporte_page.dart';
 import 'package:optimo/presentation/sistema/sistema_page.dart';
 import 'package:optimo/core/tema.dart';
@@ -33,6 +36,8 @@ class Montaje {
   final AppsFalso apps;
   final PermisosFalso permisos;
   final HistorialEnMemoria historial;
+  late final RendimientoFalso rendimiento;
+  final benchmark = BenchmarkFalso();
 }
 
 Future<Montaje> montar(
@@ -55,6 +60,7 @@ Future<Montaje> montar(
   final m = Montaje(medios ?? MediosFalso(), appsF, permisos ?? PermisosFalso(), HistorialEnMemoria(),
       revision ?? RevisionFalsa(), CacheFalsa(appsF, estadoInicial: shizuku ?? const EstadoShizuku(instalado: false, activo: false, permitido: false)),
       actualizaciones ?? ActualizacionesFalsas());
+  m.rendimiento = RendimientoFalso(permitido: shizuku?.permitido ?? false);
   final repoAjustes = AjustesEnMemoria(ajustes);
   m.cache
     ..dispositivo = dispF
@@ -69,6 +75,8 @@ Future<Montaje> montar(
       servicioRevisionProvider.overrideWithValue(m.revision),
       servicioCacheProvider.overrideWithValue(m.cache),
       servicioActualizacionesProvider.overrideWithValue(m.actualizaciones),
+      servicioRendimientoProvider.overrideWithValue(m.rendimiento),
+      servicioBenchmarkProvider.overrideWithValue(m.benchmark),
       novedadesProvider.overrideWith((ref) async => novedades),
       repoHistorialProvider.overrideWithValue(m.historial),
       repoAjustesProvider.overrideWithValue(repoAjustes),
@@ -886,8 +894,138 @@ void main() {
     testWidgets('el panel muestra 3 indicadores y 8 accesos sin cortar textos', (tester) async {
       await montar(tester);
       expect(find.text('Liberado'), findsNothing);
-      for (final a in ['Limpiar', 'Duplicadas', 'Batería', 'Pantalla', 'Juego y red', 'Perfiles', 'Revisión', 'Soporte']) {
+      for (final a in ['Limpiar', 'Duplicadas', 'Batería', 'Pantalla', 'Juego y red', 'Perfiles', 'Rendimiento', 'Soporte']) {
         expect(find.text(a), findsWidgets, reason: a);
+      }
+    });
+  });
+
+  group('1.7', () {
+    const conShizuku = EstadoShizuku(instalado: true, activo: true, permitido: true);
+
+    Future<void> abrir(WidgetTester tester, Widget pagina) async {
+      Navigator.of(tester.element(find.byType(Scaffold).first)).push(MaterialPageRoute<void>(builder: (_) => pagina));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('rendimiento: monitor con estado térmico, núcleos y aviso de reinicio', (tester) async {
+      await montar(tester);
+      await verYTocar(tester, find.text('Rendimiento'), primera: true);
+      expect(find.text('Tibio'), findsOneWidget);
+      expect(find.text('62 %'), findsOneWidget);
+      expect(find.text('Núcleos: 3 de 4 activos'), findsOneWidget);
+      expect(find.text('9 días'), findsOneWidget);
+      expect(find.textContaining('Reinícialo'), findsOneWidget);
+      await tester.dragUntilVisible(find.text('Compilar juegos al máximo'), find.byType(Scrollable).last, const Offset(0, -250));
+      expect(find.text('Quitar apps preinstaladas'), findsOneWidget);
+      expect(find.textContaining('necesita Shizuku'), findsNWidgets(3));
+    });
+
+    testWidgets('benchmark: mide, guarda en el historial y compara con la anterior', (tester) async {
+      final m = await montar(tester);
+      await abrir(tester, const BenchmarkPage(duracion: Duration(milliseconds: 100)));
+      await tester.tap(find.text('Medir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Resultado'), findsOneWidget);
+      expect(find.text('50 pts'), findsOneWidget);
+      expect(find.text('12,5 GB/s'), findsOneWidget);
+      expect(find.text('850 MB/s'), findsOneWidget);
+      expect(ultimoRepoAjustes.leer().benchmarks, hasLength(1));
+      expect(m.revision.pantallaEncendida, isFalse);
+      await verYTocar(tester, find.text('Medir otra vez'));
+      expect(ultimoRepoAjustes.leer().benchmarks, hasLength(2));
+      expect(find.text('50 pts  (igual)'), findsOneWidget);
+      expect(find.text('Historial'), findsOneWidget);
+    });
+
+    testWidgets('calentamiento: grafica las rondas y da el rendimiento sostenido', (tester) async {
+      await montar(tester);
+      await abrir(tester, const CalentamientoPage(ronda: Duration(seconds: 60)));
+      await tester.tap(find.text('3 min'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Empezar'));
+      await tester.pumpAndSettle();
+      // rondas falsas: 4000, 4000, 3800 y 3500 → (4000+3800+3500)/3/4000 = 94 %
+      expect(find.text('Rendimiento por ronda'), findsOneWidget);
+      await tester.dragUntilVisible(find.text('Mantiene bien el rendimiento'), find.byType(Scrollable).last, const Offset(0, -200));
+      expect(find.text('94 %'), findsOneWidget);
+    });
+
+    testWidgets('debloat: solo apps de la lista; desactivar, quitar y restaurar', (tester) async {
+      final m = await montar(tester, shizuku: conShizuku);
+      await abrir(tester, const DebloatPage());
+      expect(find.text('Facebook App Manager'), findsOneWidget);
+      expect(find.text('Bixby Voice'), findsOneWidget);
+      expect(find.textContaining('systemui'), findsNothing);
+      expect(find.text('3 encontradas · 0 desactivadas o quitadas'), findsOneWidget);
+      // Bixby: desactivar con el interruptor
+      final filaBixby = find.ancestor(of: find.text('Bixby Voice'), matching: find.byType(Card));
+      await tester.tap(find.descendant(of: filaBixby, matching: find.byType(Switch)));
+      await tester.pumpAndSettle();
+      expect(m.rendimiento.acciones, ['desactivar:com.samsung.android.bixby.agent']);
+      // Facebook App Manager (del sistema): quitar y restaurar
+      final filaFb = find.ancestor(of: find.text('Facebook App Manager'), matching: find.byType(Card));
+      await tester.tap(find.descendant(of: filaFb, matching: find.byType(PopupMenuButton<int>)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Quitar (libera espacio)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Quitar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quitada'), findsOneWidget);
+      await tester.tap(find.text('Restaurar'));
+      await tester.pumpAndSettle();
+      expect(m.rendimiento.acciones.last, 'restaurar:com.facebook.appmanager');
+      // Facebook (instalada como app normal) no ofrece "Quitar": no se podría restaurar
+      final filaKatana = find.ancestor(of: find.text('Facebook'), matching: find.byType(Card));
+      expect(find.descendant(of: filaKatana, matching: find.byType(PopupMenuButton<int>)), findsNothing);
+    });
+
+    testWidgets('debloat sin Shizuku explica cómo configurarlo', (tester) async {
+      await montar(tester);
+      await abrir(tester, const DebloatPage());
+      expect(find.text('Necesita Shizuku'), findsOneWidget);
+    });
+
+    testWidgets('segundo plano: ordena de menos a más usada y restringe', (tester) async {
+      final m = await montar(tester, shizuku: conShizuku, apps: AppsFalso(acceso: true));
+      await abrir(tester, const SegundoPlanoPage());
+      expect(find.text('Chat'), findsOneWidget);
+      expect(find.text('Banco'), findsNothing); // no está en la lista de apps del usuario del falso
+      expect(tester.getTopLeft(find.text('Juego')).dy, lessThan(tester.getTopLeft(find.text('Chat')).dy));
+      await tester.tap(find.widgetWithText(SwitchListTile, 'Juego'));
+      await tester.pumpAndSettle();
+      expect(m.rendimiento.restringidas, {'com.ejemplo.juego'});
+      expect(find.text('1 restringidas'), findsOneWidget);
+    });
+
+    testWidgets('compilar juegos: compila y vuelve a lo normal', (tester) async {
+      final m = await montar(tester, shizuku: conShizuku);
+      await abrir(tester, const CompilarJuegosPage());
+      await tester.tap(find.text('Compilar').first);
+      await tester.pumpAndSettle();
+      expect(m.rendimiento.acciones, ['compilarMaximo:com.ejemplo.juego']);
+      expect(find.text('Compilado al máximo'), findsOneWidget);
+      expect(ultimoRepoAjustes.leer().compilados, {'com.ejemplo.juego'});
+      await tester.tap(find.text('Volver a normal'));
+      await tester.pumpAndSettle();
+      expect(m.rendimiento.acciones.last, 'compilarNormal:com.ejemplo.juego');
+      expect(ultimoRepoAjustes.leer().compilados, isEmpty);
+    });
+
+    testWidgets('las pantallas de rendimiento caben en 320 dp', (tester) async {
+      await montar(tester, shizuku: conShizuku, apps: AppsFalso(acceso: true));
+      tester.view.physicalSize = const Size(640, 1136);
+      tester.view.devicePixelRatio = 2;
+      for (final p in const [RendimientoPage(), BenchmarkPage(), CalentamientoPage(), DebloatPage(), SegundoPlanoPage(), CompilarJuegosPage()]) {
+        await abrir(tester, p);
+        expect(tester.takeException(), isNull, reason: '$p');
+        for (var i = 0; i < 4; i++) {
+          await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: '$p');
+        }
+        Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+        await tester.pumpAndSettle();
       }
     });
   });

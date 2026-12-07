@@ -11,6 +11,8 @@ import '../limpiar/meses_page.dart';
 import '../mantenimiento/mantenimiento_page.dart';
 import '../pantalla/pantalla_page.dart';
 import '../pantalla/pruebas_pantalla.dart';
+import '../rendimiento/apps_rendimiento_page.dart';
+import '../rendimiento/benchmark_page.dart';
 import '../revision/revision_page.dart';
 import '../sistema/sistema_page.dart';
 import '../soporte/soporte_page.dart';
@@ -44,10 +46,14 @@ final guias = [
         'Borrar caché', () => const CachePage()),
   ]),
   Guia(Icons.speed, 'Que funcione más fluido', 'Siento el teléfono lento', [
+    PasoGuia('Mide primero', 'El benchmark mide procesador, memoria y almacenamiento en 15 segundos. Al terminar de optimizar, mide otra vez y compara.',
+        'Hacer el benchmark', () => const BenchmarkPage()),
     PasoGuia('Revisión del teléfono', 'Optimo revisa lo que de verdad afecta la fluidez: espacio, temperatura, animaciones y apps olvidadas.',
         'Revisar mi teléfono', () => const RevisionPage()),
     PasoGuia('Mantenimiento completo', 'Analiza todo y aplica lo recomendado (borrar caché, animaciones más cortas, optimizar apps). Al final te muestra el antes y el después.',
         'Hacer mantenimiento', () => const MantenimientoPage()),
+    PasoGuia('Quita lo que vino de fábrica', 'Desactiva apps preinstaladas que no usas (Facebook, Bixby, anuncios de Xiaomi…). Es reversible. Necesita Shizuku.',
+        'Ver apps preinstaladas', () => const DebloatPage()),
   ]),
   Guia(Icons.battery_charging_full, 'Cuidar la batería', 'La batería me dura poco', [
     PasoGuia('Mira cómo está tu batería', 'Temperatura, consumo en vivo y desgaste estimado. Si algo está mal, te lo dice con un aviso.',

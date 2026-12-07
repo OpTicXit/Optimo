@@ -5,6 +5,7 @@ import 'package:optimo/domain/entidades.dart';
 import 'package:optimo/domain/logica/analizador.dart';
 import 'package:optimo/domain/logica/bateria_salud.dart';
 import 'package:optimo/domain/logica/pantalla.dart';
+import 'package:optimo/domain/logica/rendimiento.dart';
 import 'package:optimo/domain/servicios.dart';
 
 const gb = 1024 * 1024 * 1024, mb = 1024 * 1024;
@@ -389,4 +390,96 @@ class ActualizacionesFalsas implements ServicioActualizaciones {
 
   @override
   Future<void> abrirPaginaVersiones() async => paginaAbierta++;
+}
+
+class RendimientoFalso implements ServicioRendimiento {
+  RendimientoFalso({this.permitido = true});
+  bool permitido;
+  final activas = <String>{'com.facebook.appmanager', 'com.samsung.android.bixby.agent', 'com.facebook.katana', 'com.ejemplo.chat',
+    'com.ejemplo.juego', 'com.ejemplo.carreras', 'com.android.systemui'};
+  final desactivadas = <String>{};
+  final quitadas = <String>{};
+  final usuario = <String>{'com.ejemplo.chat', 'com.ejemplo.juego', 'com.ejemplo.carreras', 'com.facebook.katana'};
+  final restringidas = <String>{};
+  final acciones = <String>[];
+  EstadoTermico termico = EstadoTermico.leve;
+
+  @override
+  Future<EstadoRendimiento> estado() async => EstadoRendimiento(
+        termico: termico,
+        presionTermica: 0.62,
+        nucleos: const [
+          Nucleo(actualMhz: 1200, maxMhz: 2000),
+          Nucleo(actualMhz: 1800, maxMhz: 2000),
+          Nucleo(actualMhz: 2400, maxMhz: 3000),
+          Nucleo(),
+        ],
+        temperaturaBateria: 33.5,
+        encendidoDesde: const Duration(days: 9, hours: 3),
+      );
+
+  @override
+  Future<ListasPaquetes?> listas() async => permitido
+      ? ListasPaquetes(
+          activas: {...activas},
+          desactivadas: {...desactivadas},
+          todas: {...activas, ...desactivadas, ...quitadas},
+          usuario: {...usuario},
+        )
+      : null;
+
+  @override
+  Future<bool> accion(AccionPaquete accion, String paquete) async {
+    if (!permitido) return false;
+    acciones.add('${accion.name}:$paquete');
+    switch (accion) {
+      case AccionPaquete.desactivar:
+        activas.remove(paquete);
+        desactivadas.add(paquete);
+      case AccionPaquete.activar:
+        desactivadas.remove(paquete);
+        activas.add(paquete);
+      case AccionPaquete.quitar:
+        if (usuario.contains(paquete)) return false;
+        activas.remove(paquete);
+        desactivadas.remove(paquete);
+        quitadas.add(paquete);
+      case AccionPaquete.restaurar:
+        quitadas.remove(paquete);
+        activas.add(paquete);
+      case AccionPaquete.restringir:
+        restringidas.add(paquete);
+      case AccionPaquete.permitir:
+        restringidas.remove(paquete);
+      case AccionPaquete.compilarMaximo || AccionPaquete.compilarNormal:
+        break;
+    }
+    return true;
+  }
+
+  @override
+  Future<Map<String, bool>?> segundoPlano(List<String> paquetes) async =>
+      permitido ? {for (final p in paquetes) p: restringidas.contains(p)} : null;
+}
+
+class BenchmarkFalso implements ServicioBenchmark {
+  /// Rondas de la prueba de calentamiento: empieza fuerte y baja con el "calor".
+  final rondasMulti = [4000, 4000, 3800, 3500, 3200, 3000, 2900, 2900];
+  var llamadasMulti = 0;
+
+  @override
+  Future<int> cpuUnNucleo(Duration d) async => 50 * 100 * d.inMilliseconds;
+
+  @override
+  Future<int> cpuMultinucleo(Duration d) async {
+    final v = rondasMulti[llamadasMulti.clamp(0, rondasMulti.length - 1)];
+    llamadasMulti++;
+    return v * d.inMilliseconds;
+  }
+
+  @override
+  Future<double> memoria(Duration d) async => 12.5;
+
+  @override
+  Future<(double, int)?> almacenamiento() async => (850.0, 4200);
 }

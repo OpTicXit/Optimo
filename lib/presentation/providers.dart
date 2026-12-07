@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/logica/bateria_salud.dart';
 import '../domain/logica/pantalla.dart';
+import '../domain/logica/rendimiento.dart';
 import '../domain/ajustes.dart';
 import '../domain/entidades.dart';
 import '../domain/logica/analizador.dart';
@@ -21,6 +22,8 @@ final servicioPermisosProvider = Provider<ServicioPermisos>((_) => throw Unimple
 final servicioRevisionProvider = Provider<ServicioRevision>((_) => throw UnimplementedError());
 final servicioCacheProvider = Provider<ServicioCache>((_) => throw UnimplementedError());
 final servicioActualizacionesProvider = Provider<ServicioActualizaciones>((_) => throw UnimplementedError());
+final servicioRendimientoProvider = Provider<ServicioRendimiento>((_) => throw UnimplementedError());
+final servicioBenchmarkProvider = Provider<ServicioBenchmark>((_) => throw UnimplementedError());
 final ejecutorAnalisisProvider = Provider<EjecutorAnalisis>((_) => throw UnimplementedError());
 final repoHistorialProvider = Provider<RepositorioHistorial>((_) => throw UnimplementedError());
 final repoAjustesProvider = Provider<RepositorioAjustes>((_) => AjustesEnMemoria());
@@ -44,6 +47,8 @@ final memoriaProvider = FutureProvider<Memoria>((ref) => ref.watch(servicioDispo
 final bateriaProvider = FutureProvider<Bateria>((ref) => ref.watch(servicioDispositivoProvider).bateria());
 final infoProvider = FutureProvider<InfoDispositivo>((ref) => ref.watch(servicioDispositivoProvider).info());
 final pantallaProvider = FutureProvider<InfoPantalla>((ref) => ref.watch(servicioDispositivoProvider).pantalla());
+final estadoRendimientoProvider =
+    FutureProvider.autoDispose<EstadoRendimiento>((ref) => ref.watch(servicioRendimientoProvider).estado());
 
 /// Se relee cada pocos segundos mientras la pantalla de batería está abierta.
 final detalleBateriaProvider =

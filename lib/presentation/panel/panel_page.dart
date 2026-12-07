@@ -22,6 +22,7 @@ import '../mantenimiento/mantenimiento_page.dart';
 import '../novedades/novedades_page.dart';
 import '../pantalla/pantalla_page.dart';
 import '../providers.dart';
+import '../rendimiento/rendimiento_page.dart';
 import '../revision/revision_page.dart';
 import '../sistema/sistema_page.dart';
 import '../soporte/soporte_page.dart';
@@ -337,7 +338,7 @@ class _Accesos extends ConsumerWidget {
       (Icons.smartphone, 'Pantalla', () => _ir(context, const PantallaPage())),
       (Icons.sports_esports_outlined, 'Juego y red', () => _ir(context, const DesarrolladorPage())),
       (Icons.tune, 'Perfiles', () => _ir(context, const SistemaPage())),
-      (Icons.health_and_safety_outlined, 'Revisión', () => _ir(context, const RevisionPage())),
+      (Icons.speed, 'Rendimiento', () => _ir(context, const RendimientoPage())),
       (Icons.support_agent, 'Soporte', () => _ir(context, const SoportePage())),
     ];
     Widget fila(Iterable<(IconData, String, VoidCallback)> lista) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

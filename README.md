@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Kotlin-canales%20nativos-7F52FF?logo=kotlin" alt="Kotlin">
   <img src="https://img.shields.io/badge/Riverpod-3-0F766E" alt="Riverpod">
   <img src="https://img.shields.io/badge/Shizuku-opcional-34D399" alt="Shizuku opcional">
-  <img src="https://img.shields.io/badge/pruebas-128-34D399" alt="128 pruebas">
+  <img src="https://img.shields.io/badge/pruebas-146-34D399" alt="146 pruebas">
 </p>
 
 <h3 align="center">Libera espacio y entiende tu teléfono, con datos reales.<br>Sin "boost" de RAM, sin alertas falsas de virus y sin permiso de internet.</h3>
@@ -23,11 +23,18 @@
 
 ---
 
-## Novedades de la 1.6
+## Novedades de la 1.7
 
-- **Diseño más limpio:** menos bordes y brillos, un panel con menos elementos y explicaciones plegadas. Los datos ya no quedan desalineados con letra grande.
-- **Batería a fondo:** revisión paso a paso, medición del cargador y del consumo en un minuto, y cómo recalibrar el indicador del % (solo la lectura, no la batería).
-- **Pantalla:** prueba de precisión del toque en milímetros, reparador de píxeles atascados (con aviso de destellos), calibración de lo que sí se puede ajustar y consejos contra la pantalla quemada.
+- **Rendimiento:** monitor en vivo con el estado térmico de Android, la presión por calor y la velocidad de cada núcleo.
+- **Benchmark** de procesador, memoria y almacenamiento con historial, y **prueba de calentamiento** que mide cuánto rendimiento se pierde con el calor.
+- **Debloat seguro** (con Shizuku): desactiva o quita apps preinstaladas de una lista revisada, siempre reversible y sin root.
+- **Segundo plano y juegos:** restringe las apps que no usas y compila tus juegos al máximo.
+
+<details>
+<summary>Novedades de la 1.6</summary>
+
+- Diseño más limpio, batería a fondo (medición del cargador y del consumo) y pantalla con precisión del toque, píxeles atascados y calibración.
+</details>
 
 <details>
 <summary>Novedades de la 1.5</summary>
@@ -60,6 +67,9 @@ La mayoría de los "limpiadores" de Android viven de asustar: avisos de virus qu
 <table>
 <tr>
 <td width="50%" valign="top">
+
+### 🚀 Rendimiento medido
+Monitor en vivo con el estado térmico de Android y la velocidad de cada núcleo. Benchmark de procesador, memoria y almacenamiento con historial, para comparar antes y después. Prueba de calentamiento que muestra cuánto rendimiento se pierde con el calor. Con Shizuku: debloat de apps preinstaladas (lista revisada, siempre reversible), restringir apps en segundo plano y compilar juegos al máximo.
 
 ### 🕹️ Opciones de desarrollador, sin mitos
 Cada opción con su veredicto: **vale la pena** (animaciones a 0,5x, modo de juego, DNS privado, batería adaptable), **depende** (frecuencia máxima forzada, datos siempre activos, MSAA 4x) o **mejor no tocar** (límite de procesos, superposiciones de hardware, no mantener actividades). Qué hace, qué cuesta y, con Shizuku, un interruptor.
@@ -139,6 +149,12 @@ Almacenamiento, batería (nivel, temperatura, salud, ciclos, voltaje), RAM e inf
 <td align="center"><img src="store/capturas/16-bateria.png" width="210"><br><sub><b>Batería</b></sub></td>
 <td align="center"><img src="store/capturas/17-pantalla.png" width="210"><br><sub><b>Pantalla</b></sub></td>
 <td align="center"><img src="store/capturas/13-soporte.png" width="210"><br><sub><b>Soporte</b></sub></td>
+</tr>
+<tr>
+<td align="center"><img src="store/capturas/18-rendimiento.png" width="210"><br><sub><b>Rendimiento en vivo</b></sub></td>
+<td align="center"><img src="store/capturas/19-benchmark.png" width="210"><br><sub><b>Benchmark</b></sub></td>
+<td align="center"><img src="store/capturas/20-debloat.png" width="210"><br><sub><b>Debloat seguro</b></sub></td>
+<td></td>
 </tr>
 </table>
 

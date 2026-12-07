@@ -11,6 +11,7 @@ import 'data/analisis_isolate.dart';
 import 'data/cache_y_actualizaciones.dart';
 import 'data/canales.dart';
 import 'data/permisos.dart';
+import 'data/rendimiento_canal.dart';
 import 'domain/logica/novedades.dart';
 import 'presentation/providers.dart';
 
@@ -27,6 +28,8 @@ Future<void> main() async {
       ejecutorAnalisisProvider.overrideWithValue(EjecutorAnalisisIsolate()),
       servicioRevisionProvider.overrideWithValue(ServicioRevisionCanal()),
       servicioCacheProvider.overrideWithValue(ServicioCacheShizuku()),
+      servicioRendimientoProvider.overrideWithValue(ServicioRendimientoCanal()),
+      servicioBenchmarkProvider.overrideWithValue(ServicioBenchmarkDart()),
       servicioActualizacionesProvider.overrideWithValue(
         esVarianteGithub ? ServicioActualizacionesGithub() : ServicioActualizacionesReal(),
       ),

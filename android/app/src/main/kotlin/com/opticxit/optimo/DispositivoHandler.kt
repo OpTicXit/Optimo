@@ -29,6 +29,7 @@ class DispositivoHandler(private val ctx: Context) : MethodChannel.MethodCallHan
                 "hardware" -> result.success(hardware())
                 "bateriaDetalle" -> result.success(bateriaDetalle())
                 "pantalla" -> result.success(pantalla())
+                "rendimiento" -> result.success(rendimiento())
                 else -> result.notImplemented()
             }
         } catch (e: Exception) {
@@ -228,5 +229,36 @@ class DispositivoHandler(private val ctx: Context) : MethodChannel.MethodCallHan
             "abi" to (Build.SUPPORTED_ABIS.firstOrNull() ?: ""),
             "pantalla" to "${metricas.widthPixels} × ${metricas.heightPixels}",
         )
+    }
+
+    /** Estado térmico, margen antes de limitar por calor, frecuencia de cada núcleo y tiempo encendido. */
+    private fun rendimiento(): Map<String, Any?> {
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        val estado = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) pm.currentThermalStatus else null
+        val margen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            pm.getThermalHeadroom(10).takeIf { !it.isNaN() }?.toDouble()
+        } else null
+        val nucleos = (0 until Runtime.getRuntime().availableProcessors().coerceAtMost(16)).map { i ->
+            mapOf(
+                "actual" to leerKhz("/sys/devices/system/cpu/cpu$i/cpufreq/scaling_cur_freq"),
+                "max" to leerKhz("/sys/devices/system/cpu/cpu$i/cpufreq/cpuinfo_max_freq"),
+            )
+        }
+        val bateria = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val temp = bateria?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)?.takeIf { it != Int.MIN_VALUE }
+        return mapOf(
+            "termico" to estado,
+            "margen" to margen,
+            "nucleos" to nucleos,
+            "tempBateria" to temp?.let { it / 10.0 },
+            "encendidoMs" to android.os.SystemClock.elapsedRealtime(),
+        )
+    }
+
+    /** kHz → MHz. null si el núcleo está apagado o el fabricante no deja leerlo. */
+    private fun leerKhz(ruta: String): Int? = try {
+        java.io.File(ruta).readText().trim().toLongOrNull()?.let { (it / 1000).toInt() }
+    } catch (e: Exception) {
+        null
     }
 }

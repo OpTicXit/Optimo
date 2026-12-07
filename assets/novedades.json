@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.7.0",
+    "fecha": "2026-12-07",
+    "cambios": [
+      "Nueva sección Rendimiento, en el panel.",
+      "Monitor en vivo: estado térmico de Android, presión por calor, velocidad de cada núcleo y aviso si conviene reiniciar.",
+      "Benchmark de procesador, memoria y almacenamiento, con historial para comparar antes y después de optimizar.",
+      "Prueba de calentamiento: mide cuánto rendimiento pierde tu teléfono con el calor.",
+      "Debloat seguro con Shizuku: desactiva o quita apps preinstaladas de una lista revisada (Meta, Microsoft, Google, Samsung, Xiaomi y más). Todo se puede restaurar.",
+      "Apps en segundo plano: restringe las que no usas para que no se despierten solas.",
+      "Compilar juegos al máximo: abren más rápido y con menos tirones."
+    ]
+  },
+  {
     "version": "1.6.0",
     "fecha": "2026-12-04",
     "cambios": [
