@@ -82,6 +82,14 @@ class DispositivoFalso implements ServicioDispositivo {
     historialActivo = si;
     if (!si) historial = '';
   }
+
+  String? error;
+  @override
+  Future<String?> ultimoError() async {
+    final e = error;
+    error = null;
+    return e;
+  }
 }
 
 ArchivoMedio archivo(int id, {int tamano = 10 * mb, TipoMedio tipo = TipoMedio.imagen, DateTime? fecha}) =>

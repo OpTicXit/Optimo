@@ -29,9 +29,16 @@
         android:label="Optimo"
         android:allowBackup="false"
         android:requestLegacyExternalStorage="true"
-        android:name="${applicationName}"
+        android:name=".OptimoApp"
         android:icon="@mipmap/ic_launcher">
         <service android:name="androidx.work.impl.foreground.SystemForegroundService" tools:node="remove" />
+        <!-- WorkManager se inicia solo cuando se usa el historial de batería (ver OptimoApp). -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            tools:node="merge">
+            <meta-data android:name="androidx.work.WorkManagerInitializer" tools:node="remove" />
+        </provider>
         <activity
             android:name=".MainActivity"
             android:exported="true"

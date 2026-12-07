@@ -11,6 +11,7 @@ import 'package:optimo/domain/logica/desarrollador.dart';
 import 'package:optimo/presentation/bateria/bateria_page.dart';
 import 'package:optimo/presentation/bateria/mantenimiento_bateria_page.dart';
 import 'package:optimo/presentation/comun/tarjeta.dart';
+import 'package:optimo/domain/logica/juego.dart';
 import 'package:optimo/domain/logica/pantalla.dart';
 import 'package:optimo/presentation/desarrollador/desarrollador_page.dart';
 import 'package:optimo/presentation/guiado/asistente_page.dart';
@@ -55,12 +56,13 @@ Future<Montaje> montar(
   EstadoShizuku? shizuku,
   ActualizacionesFalsas? actualizaciones,
   List<Novedad> novedades = const [],
+  String? errorPrevio,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.6;
   addTearDown(tester.view.reset);
   final appsF = apps ?? AppsFalso();
-  final dispF = DispositivoFalso(sdk: sdk);
+  final dispF = DispositivoFalso(sdk: sdk)..error = errorPrevio;
   final m = Montaje(medios ?? MediosFalso(), appsF, permisos ?? PermisosFalso(), HistorialEnMemoria(),
       revision ?? RevisionFalsa(), CacheFalsa(appsF, estadoInicial: shizuku ?? const EstadoShizuku(instalado: false, activo: false, permitido: false)),
       actualizaciones ?? ActualizacionesFalsas());
@@ -1130,6 +1132,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(m.dispositivo.historialActivo, isFalse);
       expect(ultimoRepoAjustes.leer().historialBateria, isFalse);
+    });
+  });
+
+  group('1.8.1', () {
+    const conShizuku = EstadoShizuku(instalado: true, activo: true, permitido: true);
+
+    testWidgets('si Optimo se cerró por un error, el panel lo dice y deja copiar el detalle', (tester) async {
+      await montar(tester, errorPrevio: 'java.lang.IllegalStateException: prueba');
+      expect(find.text('Optimo se cerró por un error'), findsOneWidget);
+      await tester.tap(find.text('Cerrar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Optimo se cerró por un error'), findsNothing);
+    });
+
+    testWidgets('sin errores no aparece el aviso', (tester) async {
+      await montar(tester);
+      expect(find.text('Optimo se cerró por un error'), findsNothing);
+    });
+
+    testWidgets('lanzador: si la resolución quedó cambiada, ofrece volver a la original', (tester) async {
+      final m = await montar(tester, shizuku: conShizuku);
+      m.rendimiento.resolucion = const ResolucionPantalla(ancho: 1080, alto: 2400, densidad: 420, anchoActual: 810, altoActual: 1800, densidadActual: 315);
+      Navigator.of(tester.element(find.byType(Scaffold).first))
+          .push(MaterialPageRoute<void>(builder: (_) => const LanzadorJuegosPage()));
+      await tester.pumpAndSettle();
+      expect(find.text('Ahora: 810 × 1800. La original es 1080 × 2400.'), findsOneWidget);
+      await tester.tap(find.text('Volver a la original'));
+      await tester.pumpAndSettle();
+      expect(m.rendimiento.acciones.last, 'wm:reset:reset');
+      expect(find.text('La resolución está cambiada'), findsNothing);
     });
   });
 }

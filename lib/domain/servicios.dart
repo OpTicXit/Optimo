@@ -20,6 +20,9 @@ abstract class ServicioDispositivo {
 
   /// Enciende o apaga el registro cada 15 minutos. Al apagarlo se borra lo guardado.
   Future<void> activarHistorialBateria(bool si);
+
+  /// Detalle del último cierre inesperado de Optimo (se borra al leerlo). null si no hubo.
+  Future<String?> ultimoError();
 }
 
 abstract class ServicioMedios {

@@ -110,6 +110,24 @@ class SesionJuego {
   /// Para `wm size` / `wm density` al terminar (null = no se cambió la resolución).
   final String? tamanoAntes, densidadAntes;
 
+  SesionJuego con({
+    Map<String, String?>? ajustesAntes,
+    String? modoJuegoAntes,
+    String? noMolestarAntes,
+    String? tamanoAntes,
+    String? densidadAntes,
+  }) =>
+      SesionJuego(
+        paquete: paquete,
+        nombre: nombre,
+        inicio: inicio,
+        ajustesAntes: ajustesAntes ?? this.ajustesAntes,
+        modoJuegoAntes: modoJuegoAntes ?? this.modoJuegoAntes,
+        noMolestarAntes: noMolestarAntes ?? this.noMolestarAntes,
+        tamanoAntes: tamanoAntes ?? this.tamanoAntes,
+        densidadAntes: densidadAntes ?? this.densidadAntes,
+      );
+
   Map<String, Object?> toJson() => {
         'p': paquete,
         'n': nombre,

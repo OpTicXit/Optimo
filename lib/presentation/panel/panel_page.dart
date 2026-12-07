@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -85,6 +86,7 @@ class _PanelPageState extends ConsumerState<PanelPage> {
             children: [
               const _Encabezado(),
               const SizedBox(height: 14),
+              const _TarjetaError(),
               const TarjetaPartida(),
               if (hayVersion) ...[
                 Card(
@@ -146,6 +148,52 @@ class _Encabezado extends StatelessWidget {
       IconButton(tooltip: 'Soporte', icon: const Icon(Icons.support_agent), onPressed: () => _ir(context, const SoportePage())),
       IconButton(tooltip: 'Ajustes', icon: const Icon(Icons.settings_outlined), onPressed: () => _ir(context, const AjustesPage())),
     ]);
+  }
+}
+
+/// Si Optimo se cerró por un error, lo dice y deja copiar el detalle para enviarlo a soporte.
+class _TarjetaError extends ConsumerStatefulWidget {
+  const _TarjetaError();
+
+  @override
+  ConsumerState<_TarjetaError> createState() => _TarjetaErrorState();
+}
+
+class _TarjetaErrorState extends ConsumerState<_TarjetaError> {
+  var _oculta = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = ref.watch(ultimoErrorProvider).value;
+    if (error == null || _oculta) return const SizedBox.shrink();
+    final t = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Tarjeta(
+        titulo: 'Optimo se cerró por un error',
+        icono: Icons.bug_report_outlined,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Perdón. Copia el detalle y envíalo a soporte para que lo arreglemos. No incluye datos personales.',
+              style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: FilledButton.tonalIcon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: error));
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Detalle copiado.')));
+                },
+                icon: const Icon(Icons.copy),
+                label: const Text('Copiar detalle'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(onPressed: () => setState(() => _oculta = true), child: const Text('Cerrar')),
+          ]),
+        ]),
+      ),
+    );
   }
 }
 

@@ -134,6 +134,9 @@ class _Dispositivo implements ServicioDispositivo {
   Future<String> historialBateria() async => historialEjemplo(DateTime(2026, 12, 7, 18));
   @override
   Future<void> activarHistorialBateria(bool si) async {}
+
+  @override
+  Future<String?> ultimoError() async => null;
 }
 
 class _Medios implements ServicioMedios {

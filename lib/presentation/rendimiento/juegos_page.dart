@@ -14,53 +14,48 @@ import 'apps_rendimiento_page.dart';
 final resolucionProvider = FutureProvider.autoDispose<ResolucionPantalla?>((ref) => ref.watch(servicioRendimientoProvider).leerResolucion());
 
 /// Prepara el teléfono, abre el juego y guarda lo que había para dejarlo igual al terminar.
+/// La sesión se guarda antes de cada cambio: si algo falla a la mitad, "Terminé de jugar" igual restaura.
 Future<void> iniciarPartida(WidgetRef ref, UsoApp juego) async {
   final srv = ref.read(servicioRendimientoProvider);
   final cache = ref.read(servicioCacheProvider);
+  final notifier = ref.read(ajustesProvider.notifier);
   final a = ref.read(ajustesProvider);
+  var sesion = SesionJuego(paquete: juego.paquete, nombre: juego.nombre, inicio: DateTime.now());
+  Future<void> guardar(SesionJuego s) async {
+    sesion = s;
+    await notifier.cambiar((x) => x.copyWith(sesionJuego: s));
+  }
+
+  await guardar(sesion);
   final hw = await ref.read(servicioDispositivoProvider).hardware();
   final cambios = cambiosParaJugar(refrescoMaxHz: hw.refrescoMaxHz > 0 ? hw.refrescoMaxHz : 60);
 
   await asegurarOriginales(ref);
   final leidos = await cache.leerAjustes([for (final c in cambios) c.clave]) ?? const {};
-  final antes = <String, String?>{};
   for (final c in cambios) {
-    if (await cache.escribirAjuste(c.clave, c.valor)) antes[c.clave] = leidos[c.clave];
+    await guardar(sesion.con(ajustesAntes: {...sesion.ajustesAntes, c.clave: leidos[c.clave]}));
+    await cache.escribirAjuste(c.clave, c.valor);
   }
 
-  String? dnd;
   if (a.noMolestarJuego) {
     final zen = await srv.leerNoMolestar();
-    if (await srv.noMolestar('priority')) dnd = modoNoMolestar(zen);
+    await guardar(sesion.con(noMolestarAntes: modoNoMolestar(zen)));
+    await srv.noMolestar('priority');
   }
 
-  String? tamano, densidad;
   if (a.resolucionJuego < 1) {
     final r = await srv.leerResolucion();
     if (r != null) {
       final (w, h, d) = resolucionReducida(r, a.resolucionJuego);
-      if (await srv.fijarResolucion('${w}x$h', '$d')) {
-        tamano = r.tamanoParaRestaurar;
-        densidad = r.densidadParaRestaurar;
-      }
+      await guardar(sesion.con(tamanoAntes: r.tamanoParaRestaurar, densidadAntes: r.densidadParaRestaurar));
+      await srv.fijarResolucion('${w}x$h', '$d');
     }
   }
 
-  String? modo;
-  if (!a.modosJuego.containsKey(juego.paquete) && await cache.modoJuego(juego.paquete, 'performance')) modo = 'standard';
-
-  await ref.read(ajustesProvider.notifier).cambiar((x) => x.copyWith(
-        sesionJuego: SesionJuego(
-          paquete: juego.paquete,
-          nombre: juego.nombre,
-          inicio: DateTime.now(),
-          ajustesAntes: antes,
-          modoJuegoAntes: modo,
-          noMolestarAntes: dnd,
-          tamanoAntes: tamano,
-          densidadAntes: densidad,
-        ),
-      ));
+  if (!a.modosJuego.containsKey(juego.paquete)) {
+    await guardar(sesion.con(modoJuegoAntes: 'standard'));
+    await cache.modoJuego(juego.paquete, 'performance');
+  }
   await srv.abrirApp(juego.paquete);
 }
 
@@ -202,6 +197,8 @@ class _LanzadorJuegosPageState extends ConsumerState<LanzadorJuegosPage> {
         if (listas case AsyncData(value: null))
           const SinShizuku()
         else ...[
+          if (resolucion != null && a.sesionJuego == null && (resolucion.anchoActual != null || resolucion.densidadActual != null))
+            _AvisoResolucion(resolucion),
           Tarjeta(
             titulo: 'Al jugar',
             icono: Icons.tune,
@@ -287,6 +284,42 @@ class _LanzadorJuegosPageState extends ConsumerState<LanzadorJuegosPage> {
               'de gráficos, úsalo primero: suele funcionar mejor.', style: secundario),
         ],
       ]),
+    );
+  }
+}
+
+/// La resolución quedó cambiada (por ejemplo, si Optimo se cerró a mitad de una partida).
+class _AvisoResolucion extends ConsumerWidget {
+  const _AvisoResolucion(this.r);
+  final ResolucionPantalla r;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = Theme.of(context);
+    final actual = r.anchoActual != null ? '${r.anchoActual} × ${r.altoActual}' : 'densidad ${r.densidadActual}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Tarjeta(
+        titulo: 'La resolución está cambiada',
+        icono: Icons.aspect_ratio,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Ahora: $actual. La original es ${r.ancho} × ${r.alto}.',
+              style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: () async {
+              final ok = await ref.read(servicioRendimientoProvider).fijarResolucion('reset', 'reset');
+              ref.invalidate(resolucionProvider);
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(ok ? 'Listo: la pantalla volvió a su resolución original.' : 'Tu teléfono no permitió cambiarla.'),
+              ));
+            },
+            icon: const Icon(Icons.restore),
+            label: const Text('Volver a la original'),
+          ),
+        ]),
+      ),
     );
   }
 }

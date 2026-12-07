@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Kotlin-canales%20nativos-7F52FF?logo=kotlin" alt="Kotlin">
   <img src="https://img.shields.io/badge/Riverpod-3-0F766E" alt="Riverpod">
   <img src="https://img.shields.io/badge/Shizuku-opcional-34D399" alt="Shizuku opcional">
-  <img src="https://img.shields.io/badge/pruebas-164-34D399" alt="164 pruebas">
+  <img src="https://img.shields.io/badge/pruebas-167-34D399" alt="167 pruebas">
 </p>
 
 <h3 align="center">Libera espacio y entiende tu teléfono, con datos reales.<br>Sin "boost" de RAM, sin alertas falsas de virus y sin permiso de internet.</h3>

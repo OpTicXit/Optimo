@@ -46,6 +46,9 @@ final almacenamientoProvider = FutureProvider<Almacenamiento>((ref) => ref.watch
 final memoriaProvider = FutureProvider<Memoria>((ref) => ref.watch(servicioDispositivoProvider).memoria());
 final bateriaProvider = FutureProvider<Bateria>((ref) => ref.watch(servicioDispositivoProvider).bateria());
 final infoProvider = FutureProvider<InfoDispositivo>((ref) => ref.watch(servicioDispositivoProvider).info());
+/// Se lee una sola vez por sesión: Android borra el archivo al entregarlo.
+final ultimoErrorProvider = FutureProvider<String?>((ref) => ref.watch(servicioDispositivoProvider).ultimoError());
+
 final pantallaProvider = FutureProvider<InfoPantalla>((ref) => ref.watch(servicioDispositivoProvider).pantalla());
 final estadoRendimientoProvider =
     FutureProvider.autoDispose<EstadoRendimiento>((ref) => ref.watch(servicioRendimientoProvider).estado());

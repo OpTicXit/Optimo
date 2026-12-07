@@ -1,5 +1,4 @@
-Novedades de la versión 1.8.0:
-• Lanzador de juegos: No molestar, menos resolución y todo al máximo.
-• Al terminar de jugar, todo vuelve a como estaba.
-• Limpieza de WhatsApp por tipo, antigüedad y lo que enviaste.
-• Historial de batería de 7 días: gasto por hora y duración.
+Novedades de la versión 1.8.1:
+• Corregido: Optimo podía cerrarse una y otra vez.
+• Aviso con el detalle si la app se cierra por un error.
+• Lanzador de juegos: botón para volver a la resolución original.

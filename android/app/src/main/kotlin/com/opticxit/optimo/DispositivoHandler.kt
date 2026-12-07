@@ -31,13 +31,14 @@ class DispositivoHandler(private val ctx: Context) : MethodChannel.MethodCallHan
                 "pantalla" -> result.success(pantalla())
                 "rendimiento" -> result.success(rendimiento())
                 "historialBateria" -> result.success(HistorialBateriaWorker.leer(ctx))
+                "ultimoError" -> result.success(OptimoApp.leerError(ctx))
                 "historialBateriaActivar" -> {
                     HistorialBateriaWorker.activar(ctx, call.argument<Boolean>("si") == true)
                     result.success(true)
                 }
                 else -> result.notImplemented()
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             result.error("dispositivo", e.message, null)
         }
     }

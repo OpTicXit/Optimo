@@ -104,6 +104,9 @@ class ServicioDispositivoCanal implements ServicioDispositivo {
 
   @override
   Future<void> activarHistorialBateria(bool si) => canalDispositivo.invokeMethod('historialBateriaActivar', {'si': si});
+
+  @override
+  Future<String?> ultimoError() => canalDispositivo.invokeMethod<String>('ultimoError');
 }
 
 List<ArchivoMedio> _lista(List<Object?>? l) =>
