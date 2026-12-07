@@ -21,6 +21,9 @@
          cambiar la velocidad de las animaciones del sistema, y se puede deshacer. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <!-- Historial de batería (WorkManager): reprogramar la lectura cada 15 min tras reiniciar el teléfono.
+         WorkManager también agrega WAKE_LOCK y ACCESS_NETWORK_STATE. No usa servicios en primer plano. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <application
         android:label="Optimo"
@@ -28,6 +31,7 @@
         android:requestLegacyExternalStorage="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <service android:name="androidx.work.impl.foreground.SystemForegroundService" tools:node="remove" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

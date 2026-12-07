@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Kotlin-canales%20nativos-7F52FF?logo=kotlin" alt="Kotlin">
   <img src="https://img.shields.io/badge/Riverpod-3-0F766E" alt="Riverpod">
   <img src="https://img.shields.io/badge/Shizuku-opcional-34D399" alt="Shizuku opcional">
-  <img src="https://img.shields.io/badge/pruebas-146-34D399" alt="146 pruebas">
+  <img src="https://img.shields.io/badge/pruebas-164-34D399" alt="164 pruebas">
 </p>
 
 <h3 align="center">Libera espacio y entiende tu teléfono, con datos reales.<br>Sin "boost" de RAM, sin alertas falsas de virus y sin permiso de internet.</h3>
@@ -23,12 +23,20 @@
 
 ---
 
-## Novedades de la 1.7
+## Novedades de la 1.8
+
+- **Lanzador de juegos:** activa No molestar, baja la resolución para ganar FPS y bajar el calor, pone la pantalla al máximo y el modo de juego. Al terminar de jugar, todo vuelve a como estaba.
+- **Limpieza de WhatsApp:** fotos, videos, notas de voz y stickers por tipo, lo que enviaste tú y lo de hace más de 3 meses.
+- **Historial de batería:** gasto por hora, duración de una carga y temperatura máxima de los últimos 7 días.
+
+<details>
+<summary>Novedades de la 1.7</summary>
 
 - **Rendimiento:** monitor en vivo con el estado térmico de Android, la presión por calor y la velocidad de cada núcleo.
 - **Benchmark** de procesador, memoria y almacenamiento con historial, y **prueba de calentamiento** que mide cuánto rendimiento se pierde con el calor.
 - **Debloat seguro** (con Shizuku): desactiva o quita apps preinstaladas de una lista revisada, siempre reversible y sin root.
 - **Segundo plano y juegos:** restringe las apps que no usas y compila tus juegos al máximo.
+</details>
 
 <details>
 <summary>Novedades de la 1.6</summary>
@@ -69,7 +77,7 @@ La mayoría de los "limpiadores" de Android viven de asustar: avisos de virus qu
 <td width="50%" valign="top">
 
 ### 🚀 Rendimiento medido
-Monitor en vivo con el estado térmico de Android y la velocidad de cada núcleo. Benchmark de procesador, memoria y almacenamiento con historial, para comparar antes y después. Prueba de calentamiento que muestra cuánto rendimiento se pierde con el calor. Con Shizuku: debloat de apps preinstaladas (lista revisada, siempre reversible), restringir apps en segundo plano y compilar juegos al máximo.
+Monitor en vivo con el estado térmico de Android y la velocidad de cada núcleo. Benchmark de procesador, memoria y almacenamiento con historial, para comparar antes y después. Prueba de calentamiento que muestra cuánto rendimiento se pierde con el calor. Con Shizuku: debloat de apps preinstaladas (lista revisada, siempre reversible), restringir apps en segundo plano, compilar juegos al máximo y un **lanzador de juegos** que activa No molestar, baja la resolución y deja todo como estaba al terminar.
 
 ### 🕹️ Opciones de desarrollador, sin mitos
 Cada opción con su veredicto: **vale la pena** (animaciones a 0,5x, modo de juego, DNS privado, batería adaptable), **depende** (frecuencia máxima forzada, datos siempre activos, MSAA 4x) o **mejor no tocar** (límite de procesos, superposiciones de hardware, no mantener actividades). Qué hace, qué cuesta y, con Shizuku, un interruptor.
@@ -78,7 +86,7 @@ Cada opción con su veredicto: **vale la pena** (animaciones a 0,5x, modo de jue
 <td width="50%" valign="top">
 
 ### 🔋 Batería y 📱 pantalla
-Batería en vivo con capacidad de fábrica, capacidad estimada y desgaste (solo si el teléfono lo informa bien). Medición del cargador y del consumo, y mantenimiento paso a paso. Pantalla con prueba táctil por zonas, precisión del toque, multitáctil, colores para píxeles muertos, reparador de píxeles atascados, frecuencia real y calibración honesta (ninguna app puede recalibrar el táctil).
+Batería en vivo con capacidad de fábrica, capacidad estimada y desgaste (solo si el teléfono lo informa bien). Medición del cargador y del consumo, **historial de 7 días** (gasto por hora y duración de una carga) y mantenimiento paso a paso. Pantalla con prueba táctil por zonas, precisión del toque, multitáctil, colores para píxeles muertos, reparador de píxeles atascados, frecuencia real y calibración honesta (ninguna app puede recalibrar el táctil).
 
 </td>
 </tr>
@@ -108,8 +116,8 @@ Copias exactas por **SHA-256** (solo entre fotos del mismo tamaño, para ir ráp
 </td>
 <td valign="top">
 
-### 📦 Archivos grandes, capturas y videos
-Los archivos más pesados del teléfono, desde el umbral que elijas, con vista previa. Capturas de pantalla y videos antiguos agrupados por mes. Todo se borra con el diálogo oficial de Android.
+### 📦 Archivos grandes, WhatsApp, capturas y videos
+Los archivos más pesados del teléfono, desde el umbral que elijas, con vista previa. Medios de WhatsApp por tipo, lo que enviaste tú y lo más antiguo. Capturas de pantalla y videos antiguos agrupados por mes. Todo se borra con el diálogo oficial de Android.
 
 </td>
 </tr>
@@ -154,6 +162,12 @@ Almacenamiento, batería (nivel, temperatura, salud, ciclos, voltaje), RAM e inf
 <td align="center"><img src="store/capturas/18-rendimiento.png" width="210"><br><sub><b>Rendimiento en vivo</b></sub></td>
 <td align="center"><img src="store/capturas/19-benchmark.png" width="210"><br><sub><b>Benchmark</b></sub></td>
 <td align="center"><img src="store/capturas/20-debloat.png" width="210"><br><sub><b>Debloat seguro</b></sub></td>
+<td align="center"><img src="store/capturas/21-juegos.png" width="210"><br><sub><b>Lanzador de juegos</b></sub></td>
+</tr>
+<tr>
+<td align="center"><img src="store/capturas/22-whatsapp.png" width="210"><br><sub><b>Limpieza de WhatsApp</b></sub></td>
+<td align="center"><img src="store/capturas/23-historial-bateria.png" width="210"><br><sub><b>Historial de batería</b></sub></td>
+<td></td>
 <td></td>
 </tr>
 </table>

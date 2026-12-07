@@ -36,6 +36,7 @@ class MediosHandler(private val ctx: Context) : MethodChannel.MethodCallHandler 
                     ),
                 )
                 "capturas" -> result.success(capturas())
+                "whatsapp" -> result.success(whatsapp())
                 "videosAnteriores" -> result.success(videosAnteriores((call.argument<Number>("antesDe") ?: 0).toLong()))
                 "imagenes" -> result.success(consultar(imagenesUri(), null, null, "imagen"))
                 "miniatura" -> result.success(miniatura(call.argument<String>("uri")!!, call.argument<Int>("lado") ?: 256))
@@ -103,6 +104,7 @@ class MediosHandler(private val ctx: Context) : MethodChannel.MethodCallHandler 
         orden: String? = null,
         limite: Int = Int.MAX_VALUE,
         filtro: ((Map<String, Any?>) -> Boolean)? = null,
+        rutaComoCarpeta: Boolean = false,
     ): List<Map<String, Any?>> {
         val proyeccion = mutableListOf(
             MediaStore.MediaColumns._ID,
@@ -117,6 +119,8 @@ class MediosHandler(private val ctx: Context) : MethodChannel.MethodCallHandler 
         }
         if (tipoFijo == null) proyeccion += MediaStore.Files.FileColumns.MEDIA_TYPE
         if (tipoFijo == "imagen" || tipoFijo == "video") proyeccion += "bucket_display_name"
+        val columnaRuta = if (q) MediaStore.MediaColumns.RELATIVE_PATH else MediaStore.MediaColumns.DATA
+        if (rutaComoCarpeta) proyeccion += columnaRuta
 
         val out = mutableListOf<Map<String, Any?>>()
         cr.query(coleccion, proyeccion.toTypedArray(), seleccion, args, orden)?.use { c ->
@@ -130,6 +134,7 @@ class MediosHandler(private val ctx: Context) : MethodChannel.MethodCallHandler 
             val iTomada = c.getColumnIndex("datetaken")
             val iTipo = c.getColumnIndex(MediaStore.Files.FileColumns.MEDIA_TYPE)
             val iCarpeta = c.getColumnIndex("bucket_display_name")
+            val iRuta = if (rutaComoCarpeta) c.getColumnIndex(columnaRuta) else -1
             while (c.moveToNext() && out.size < limite) {
                 val id = c.getLong(iId)
                 val mime = c.getStringOrNull(iMime)
@@ -145,7 +150,12 @@ class MediosHandler(private val ctx: Context) : MethodChannel.MethodCallHandler 
                     "mime" to mime,
                     "ancho" to if (iAncho >= 0 && !c.isNull(iAncho)) c.getInt(iAncho) else null,
                     "alto" to if (iAlto >= 0 && !c.isNull(iAlto)) c.getInt(iAlto) else null,
-                    "carpeta" to if (iCarpeta >= 0) c.getStringOrNull(iCarpeta) else null,
+                    "carpeta" to when {
+                        // RELATIVE_PATH ya es la carpeta; DATA (Android 9 o anterior) incluye el nombre del archivo
+                        iRuta >= 0 -> c.getStringOrNull(iRuta)?.let { if (q) it else it.substringBeforeLast('/') + "/" }
+                        iCarpeta >= 0 -> c.getStringOrNull(iCarpeta)
+                        else -> null
+                    },
                 )
                 if (filtro == null || filtro(fila)) out += fila
             }
@@ -213,6 +223,27 @@ class MediosHandler(private val ctx: Context) : MethodChannel.MethodCallHandler 
                 arrayOf("%Screenshot%", "%Captura%", "%Screenshot%")
         }
         return consultar(imagenesUri(), sel, args, "imagen", "${MediaStore.MediaColumns.DATE_ADDED} DESC")
+    }
+
+    /**
+     * Archivos de WhatsApp y WhatsApp Business que Android deja ver a otras apps (fotos, videos,
+     * audios). "carpeta" lleva la ruta para separar por tipo y lo enviado.
+     */
+    private fun whatsapp(): List<Map<String, Any?>> {
+        val rutas = arrayOf(
+            "Android/media/com.whatsapp/WhatsApp/Media/%",
+            "Android/media/com.whatsapp.w4b/WhatsApp Business/Media/%",
+            "WhatsApp/Media/%",
+            "WhatsApp Business/Media/%",
+        )
+        val (sel, args) = if (q) {
+            rutas.joinToString(" OR ", "(", ")") { "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?" } to rutas
+        } else {
+            rutas.joinToString(" OR ", "(", ")") { "${MediaStore.MediaColumns.DATA} LIKE ?" } to
+                rutas.map { "%/$it" }.toTypedArray()
+        }
+        return consultar(archivosUri(), "$sel AND ${MediaStore.MediaColumns.SIZE} > 0", args, null,
+            "${MediaStore.MediaColumns.SIZE} DESC", rutaComoCarpeta = true)
     }
 
     private fun videosAnteriores(antesDeMs: Long): List<Map<String, Any?>> =

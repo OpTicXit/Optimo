@@ -53,9 +53,14 @@
   <h2>Rendimiento y apps (opcional, con Shizuku)</h2>
   <p>El monitor de rendimiento lee el estado térmico que informa Android, la frecuencia de cada núcleo y el tiempo encendido. El benchmark mide el procesador y la memoria dentro de Optimo y, para medir el almacenamiento, escribe un archivo temporal en la carpeta privada de la app que borra al terminar. Los resultados se guardan solo en tu teléfono.</p>
   <p>Si lo pides, con Shizuku Optimo puede: desactivar o quitar para tu usuario apps preinstaladas de una lista cerrada (<code>pm disable-user</code>, <code>pm uninstall --user 0</code>) y restaurarlas (<code>pm enable</code>, <code>cmd package install-existing</code>); restringir el segundo plano de apps que tú instalaste (<code>cmd appops … RUN_ANY_IN_BACKGROUND</code>); y compilar tus juegos con ART (<code>cmd package compile</code>). Para mostrarte qué apps preinstaladas tiene tu teléfono, consulta la lista de paquetes con Shizuku; esa lista no sale del teléfono.</p>
+  <p><strong>Lanzador de juegos:</strong> al tocar "Jugar", Optimo puede activar No molestar (<code>cmd notification set_dnd</code>), bajar la resolución de la pantalla (<code>wm size</code> y <code>wm density</code>, nunca por debajo del 60 % de la pantalla), fijar la frecuencia máxima, quitar el ahorro de batería y poner el modo de juego. Antes guarda en tu teléfono cómo estaba todo, y al tocar "Terminé de jugar" lo deja igual.</p>
 
   <h2>Batería y pantalla</h2>
   <p>Las secciones de batería y pantalla leen datos que Android entrega a cualquier app (nivel, temperatura, corriente, capacidad, resolución y frecuencia). Las pruebas de pantalla funcionan solo dentro de Optimo: lo que tocas o dibujas no se guarda ni se envía.</p>
+  <p><strong>Historial de batería (opcional):</strong> si lo activas, Android le da a Optimo un momento cada 15 minutos (WorkManager) para guardar el nivel, la temperatura y si está cargando en un archivo dentro de la app. Se guardan 7 días y nunca sale del teléfono. Para eso la app declara los permisos que usa WorkManager: <code>RECEIVE_BOOT_COMPLETED</code> (seguir registrando después de reiniciar), <code>WAKE_LOCK</code> y <code>ACCESS_NETWORK_STATE</code>; ninguno da acceso a internet. Al apagarlo se borra todo lo guardado.</p>
+
+  <h2>WhatsApp</h2>
+  <p>La limpieza de WhatsApp lee, con el mismo permiso de medios, las fotos, videos y audios que WhatsApp guarda en su carpeta de medios, para agruparlos por tipo y por fecha. No lee mensajes ni chats, y no puede saber de qué chat es cada archivo. Cada borrado pasa por el diálogo de confirmación de Android.</p>
 
   <h2>Con quién se comparten</h2>
   <p>Con nadie. Optimo no incluye anuncios, analítica, rastreadores ni SDK de terceros que recopilen datos, y no puede conectarse a internet.</p>

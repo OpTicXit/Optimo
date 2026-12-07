@@ -4,6 +4,7 @@ import 'package:optimo/data/almacen_local.dart';
 import 'package:optimo/domain/entidades.dart';
 import 'package:optimo/domain/logica/analizador.dart';
 import 'package:optimo/domain/logica/bateria_salud.dart';
+import 'package:optimo/domain/logica/juego.dart';
 import 'package:optimo/domain/logica/pantalla.dart';
 import 'package:optimo/domain/logica/rendimiento.dart';
 import 'package:optimo/domain/servicios.dart';
@@ -71,6 +72,16 @@ class DispositivoFalso implements ServicioDispositivo {
         abi: 'arm64-v8a',
         pantalla: '1080 × 2400',
       );
+
+  bool historialActivo = false;
+  String historial = '';
+  @override
+  Future<String> historialBateria() async => historialActivo ? historial : '';
+  @override
+  Future<void> activarHistorialBateria(bool si) async {
+    historialActivo = si;
+    if (!si) historial = '';
+  }
 }
 
 ArchivoMedio archivo(int id, {int tamano = 10 * mb, TipoMedio tipo = TipoMedio.imagen, DateTime? fecha}) =>
@@ -129,6 +140,9 @@ class MediosFalso implements ServicioMedios {
 
   @override
   Future<void> abrir(ArchivoMedio archivo) async {}
+
+  @override
+  Future<List<ArchivoMedio>> whatsapp() async => whatsappEjemplo().where((a) => !borrados.contains(a)).toList();
 }
 
 class AppsFalso implements ServicioApps {
@@ -460,6 +474,42 @@ class RendimientoFalso implements ServicioRendimiento {
   @override
   Future<Map<String, bool>?> segundoPlano(List<String> paquetes) async =>
       permitido ? {for (final p in paquetes) p: restringidas.contains(p)} : null;
+
+  String zen = '0';
+  ResolucionPantalla resolucion = const ResolucionPantalla(ancho: 1080, alto: 2400, densidad: 420);
+  final abiertas = <String>[];
+  @override
+  Future<String?> leerNoMolestar() async => zen;
+  @override
+  Future<bool> noMolestar(String modo) async {
+    if (!permitido) return false;
+    acciones.add('dnd:$modo');
+    zen = {'off': '0', 'priority': '1', 'none': '2', 'alarms': '3'}[modo]!;
+    return true;
+  }
+
+  @override
+  Future<ResolucionPantalla?> leerResolucion() async => permitido ? resolucion : null;
+  @override
+  Future<bool> fijarResolucion(String tamano, String densidad) async {
+    if (!permitido) return false;
+    acciones.add('wm:$tamano:$densidad');
+    final t = tamano.split('x');
+    resolucion = ResolucionPantalla(
+        ancho: resolucion.ancho,
+        alto: resolucion.alto,
+        densidad: resolucion.densidad,
+        anchoActual: tamano == 'reset' ? null : int.parse(t[0]),
+        altoActual: tamano == 'reset' ? null : int.parse(t[1]),
+        densidadActual: densidad == 'reset' ? null : int.parse(densidad));
+    return true;
+  }
+
+  @override
+  Future<bool> abrirApp(String paquete) async {
+    abiertas.add(paquete);
+    return true;
+  }
 }
 
 class BenchmarkFalso implements ServicioBenchmark {
@@ -482,4 +532,39 @@ class BenchmarkFalso implements ServicioBenchmark {
 
   @override
   Future<(double, int)?> almacenamiento() async => (850.0, 4200);
+}
+
+/// Historial de ejemplo: [dias] días, una muestra cada 15 min, baja 4 %/h y carga de noche.
+String historialEjemplo(DateTime fin, {int dias = 3}) {
+  final b = StringBuffer();
+  var nivel = 80;
+  var cargando = false;
+  for (var t = fin.subtract(Duration(days: dias)); t.isBefore(fin); t = t.add(const Duration(minutes: 15))) {
+    if (t.hour == 23 && t.minute == 0) cargando = true;
+    if (cargando && nivel >= 100) cargando = false;
+    if (cargando) {
+      nivel = (nivel + 5).clamp(0, 100);
+    } else if (t.minute % 15 == 0) {
+      nivel = (nivel - 1).clamp(5, 100);
+    }
+    final temp = cargando ? 345 : 305 + (t.hour % 6) * 5;
+    b.writeln('${t.millisecondsSinceEpoch},$nivel,$temp,${cargando ? 1 : 0}');
+  }
+  return b.toString();
+}
+
+/// Archivos de WhatsApp de ejemplo.
+List<ArchivoMedio> whatsappEjemplo() {
+  const m = 'Android/media/com.whatsapp/WhatsApp/Media';
+  ArchivoMedio a(int id, String carpeta, int tamano, DateTime fecha, TipoMedio tipo) => ArchivoMedio(
+      id: id, uri: 'content://wa/$id', nombre: 'wa_$id', tamano: tamano, fecha: fecha, tipo: tipo, carpeta: '$m/$carpeta/');
+  const mb = 1024 * 1024;
+  return [
+    for (var i = 0; i < 6; i++) a(500 + i, 'WhatsApp Video', (60 - i * 8) * mb, DateTime(2025, 3 + i, 4), TipoMedio.video),
+    for (var i = 0; i < 3; i++) a(520 + i, 'WhatsApp Video/Sent', (40 - i * 10) * mb, DateTime(2026, 8, 2 + i), TipoMedio.video),
+    for (var i = 0; i < 8; i++) a(540 + i, 'WhatsApp Images', (3 + i % 3) * mb, DateTime(2026, 1 + i, 10), TipoMedio.imagen),
+    for (var i = 0; i < 4; i++) a(560 + i, 'WhatsApp Voice Notes/2026${40 + i}', mb ~/ 2, DateTime(2026, 10, 1 + i), TipoMedio.audio),
+    a(580, 'WhatsApp Animated Gifs', 2 * mb, DateTime(2026, 2, 1), TipoMedio.video),
+    a(581, 'WhatsApp Stickers', mb ~/ 10, DateTime(2026, 2, 1), TipoMedio.imagen),
+  ];
 }

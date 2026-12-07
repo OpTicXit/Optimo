@@ -6,10 +6,11 @@ import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 
 import '../domain/logica/debloat.dart';
+import '../domain/logica/juego.dart';
 import '../domain/logica/rendimiento.dart';
 import '../domain/servicios.dart';
 import 'cache_y_actualizaciones.dart' show canalShizuku;
-import 'canales.dart' show canalDispositivo;
+import 'canales.dart' show canalAcciones, canalDispositivo;
 
 class ServicioRendimientoCanal implements ServicioRendimiento {
   @override
@@ -43,6 +44,26 @@ class ServicioRendimientoCanal implements ServicioRendimiento {
   @override
   Future<Map<String, bool>?> segundoPlano(List<String> paquetes) async =>
       (await canalShizuku.invokeMapMethod<String, bool>('segundoPlano', {'paquetes': paquetes}));
+
+  @override
+  Future<String?> leerNoMolestar() => canalShizuku.invokeMethod<String>('leerNoMolestar');
+
+  @override
+  Future<bool> noMolestar(String modo) async => await canalShizuku.invokeMethod<bool>('noMolestar', {'modo': modo}) ?? false;
+
+  @override
+  Future<ResolucionPantalla?> leerResolucion() async {
+    final m = await canalShizuku.invokeMapMethod<String, String?>('leerResolucion');
+    if (m == null) return null;
+    return leerResolucionWm(m['tamano'] ?? '', m['densidad'] ?? '');
+  }
+
+  @override
+  Future<bool> fijarResolucion(String tamano, String densidad) async =>
+      await canalShizuku.invokeMethod<bool>('fijarResolucion', {'tamano': tamano, 'densidad': densidad}) ?? false;
+
+  @override
+  Future<bool> abrirApp(String paquete) async => await canalAcciones.invokeMethod<bool>('abrirApp', {'paquete': paquete}) ?? false;
 }
 
 // --- Benchmark (Dart puro en isolates: no bloquea la interfaz) ---

@@ -98,6 +98,12 @@ class ServicioDispositivoCanal implements ServicioDispositivo {
       pantalla: m['pantalla'] as String? ?? '',
     );
   }
+
+  @override
+  Future<String> historialBateria() async => await canalDispositivo.invokeMethod<String>('historialBateria') ?? '';
+
+  @override
+  Future<void> activarHistorialBateria(bool si) => canalDispositivo.invokeMethod('historialBateriaActivar', {'si': si});
 }
 
 List<ArchivoMedio> _lista(List<Object?>? l) =>
@@ -153,6 +159,9 @@ class ServicioMediosCanal implements ServicioMedios {
   @override
   Future<void> abrir(ArchivoMedio archivo) =>
       canalAcciones.invokeMethod('abrir', {'uri': archivo.uri, 'mime': archivo.mime});
+
+  @override
+  Future<List<ArchivoMedio>> whatsapp() async => _lista(await canalMedios.invokeListMethod<Object?>('whatsapp'));
 }
 
 /// Fuente del análisis: la usa el isolate a través de BackgroundIsolateBinaryMessenger.

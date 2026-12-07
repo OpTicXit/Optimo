@@ -1,5 +1,5 @@
-Novedades de la versión 1.7.0:
-• Nueva sección Rendimiento: monitor térmico y de núcleos en vivo.
-• Benchmark con historial y prueba de calentamiento.
-• Debloat seguro y reversible de apps preinstaladas (con Shizuku).
-• Restringir apps en segundo plano y compilar juegos al máximo.
+Novedades de la versión 1.8.0:
+• Lanzador de juegos: No molestar, menos resolución y todo al máximo.
+• Al terminar de jugar, todo vuelve a como estaba.
+• Limpieza de WhatsApp por tipo, antigüedad y lo que enviaste.
+• Historial de batería de 7 días: gasto por hora y duración.

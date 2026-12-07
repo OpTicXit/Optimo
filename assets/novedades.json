@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.8.0",
+    "fecha": "2026-12-07",
+    "cambios": [
+      "Lanzador de juegos (Rendimiento → Jugar): activa No molestar, baja la resolución si quieres más FPS y menos calor, pone la pantalla al máximo y el modo de juego. Al terminar, todo vuelve a como estaba.",
+      "Prueba la resolución 10 segundos antes de jugar, sin riesgo: vuelve sola a la normal.",
+      "Limpieza de WhatsApp (Limpiar → WhatsApp): fotos, videos, notas de voz y stickers por tipo, lo que enviaste tú y lo de hace más de 3 meses.",
+      "Historial de batería (Batería → Historial): cuánto gasta por hora, cuánto dura una carga, cuántas veces cargaste y la temperatura máxima, de los últimos 7 días."
+    ]
+  },
+  {
     "version": "1.7.0",
     "fecha": "2026-12-07",
     "cambios": [

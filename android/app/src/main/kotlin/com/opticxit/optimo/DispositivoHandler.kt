@@ -30,6 +30,11 @@ class DispositivoHandler(private val ctx: Context) : MethodChannel.MethodCallHan
                 "bateriaDetalle" -> result.success(bateriaDetalle())
                 "pantalla" -> result.success(pantalla())
                 "rendimiento" -> result.success(rendimiento())
+                "historialBateria" -> result.success(HistorialBateriaWorker.leer(ctx))
+                "historialBateriaActivar" -> {
+                    HistorialBateriaWorker.activar(ctx, call.argument<Boolean>("si") == true)
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         } catch (e: Exception) {

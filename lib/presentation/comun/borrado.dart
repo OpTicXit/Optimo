@@ -54,7 +54,8 @@ Future<List<ArchivoMedio>> borrarConConfirmacion(
     ..invalidate(categoriasProvider)
     ..invalidate(grandesProvider)
     ..invalidate(capturasProvider)
-    ..invalidate(videosAntiguosProvider);
+    ..invalidate(videosAntiguosProvider)
+    ..invalidate(whatsappProvider);
   ref.read(analisisProvider.notifier).quitar(borrados);
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(

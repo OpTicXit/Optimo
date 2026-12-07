@@ -23,6 +23,7 @@ import '../novedades/novedades_page.dart';
 import '../pantalla/pantalla_page.dart';
 import '../providers.dart';
 import '../rendimiento/rendimiento_page.dart';
+import '../rendimiento/juegos_page.dart';
 import '../revision/revision_page.dart';
 import '../sistema/sistema_page.dart';
 import '../soporte/soporte_page.dart';
@@ -84,6 +85,7 @@ class _PanelPageState extends ConsumerState<PanelPage> {
             children: [
               const _Encabezado(),
               const SizedBox(height: 14),
+              const TarjetaPartida(),
               if (hayVersion) ...[
                 Card(
                   color: Theme.of(context).colorScheme.primaryContainer,

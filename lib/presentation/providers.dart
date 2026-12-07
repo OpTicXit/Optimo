@@ -88,6 +88,11 @@ final grandesProvider = FutureProvider<List<ArchivoMedio>>((ref) async {
   return ref.watch(servicioMediosProvider).archivosGrandes(mb * 1024 * 1024);
 });
 
+final whatsappProvider = FutureProvider<List<ArchivoMedio>>((ref) async {
+  if (!_puedeLeer(await ref.watch(permisoMediosProvider.future))) return const [];
+  return ref.watch(servicioMediosProvider).whatsapp();
+});
+
 final capturasProvider = FutureProvider<List<GrupoMes>>((ref) async {
   if (!_puedeLeer(await ref.watch(permisoMediosProvider.future))) return const [];
   return agruparPorMes(await ref.watch(servicioMediosProvider).capturas());

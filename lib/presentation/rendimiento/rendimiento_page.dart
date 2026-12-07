@@ -11,6 +11,7 @@ import '../guiado/consejo.dart';
 import '../providers.dart';
 import 'apps_rendimiento_page.dart';
 import 'benchmark_page.dart';
+import 'juegos_page.dart';
 
 Color colorTermico(EstadoTermico e) => switch (e) {
       EstadoTermico.normal || EstadoTermico.leve => Paleta.menta,
@@ -65,6 +66,13 @@ class _RendimientoPageState extends ConsumerState<RendimientoPage> {
         children: [
           const ConsejoGuiado('Primero mide con el benchmark. Después de optimizar, vuelve a medir y compara.'),
           const _Monitor(),
+          const SizedBox(height: 12),
+          Tarjeta(
+            titulo: 'Jugar',
+            icono: Icons.sports_esports_outlined,
+            child: fila(Icons.play_circle_outline, 'Lanzador de juegos', 'No molestar, menos resolución y todo al máximo',
+                const LanzadorJuegosPage(), shizuku: true),
+          ),
           const SizedBox(height: 12),
           Tarjeta(
             titulo: 'Medir',

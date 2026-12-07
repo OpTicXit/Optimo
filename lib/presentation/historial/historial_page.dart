@@ -18,6 +18,7 @@ const nombresOrigen = {
   OrigenLimpieza.categorias: 'Categorías',
   OrigenLimpieza.apps: 'Apps desinstaladas',
   OrigenLimpieza.cache: 'Caché de apps',
+  OrigenLimpieza.whatsapp: 'WhatsApp',
 };
 
 class HistorialPage extends ConsumerWidget {

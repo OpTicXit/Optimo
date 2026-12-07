@@ -18,8 +18,8 @@ final juegosProvider = FutureProvider.autoDispose<List<UsoApp>>((ref) => ref.wat
 void _noPermitido(BuildContext context) => ScaffoldMessenger.of(context)
     .showSnackBar(const SnackBar(content: Text('Tu teléfono no permitió este cambio.')));
 
-class _SinShizuku extends StatelessWidget {
-  const _SinShizuku();
+class SinShizuku extends StatelessWidget {
+  const SinShizuku({super.key});
 
   @override
   Widget build(BuildContext context) => Tarjeta(
@@ -37,8 +37,8 @@ class _SinShizuku extends StatelessWidget {
       );
 }
 
-class _Icono extends StatelessWidget {
-  const _Icono(this.app);
+class IconoApp extends StatelessWidget {
+  const IconoApp(this.app, {super.key});
   final UsoApp app;
 
   @override
@@ -116,7 +116,7 @@ class _DebloatPageState extends ConsumerState<DebloatPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Apps preinstaladas')),
       body: switch (listas) {
-        AsyncData(value: null) => ListView(padding: const EdgeInsets.all(16), children: const [_SinShizuku()]),
+        AsyncData(value: null) => ListView(padding: const EdgeInsets.all(16), children: const [SinShizuku()]),
         AsyncData(value: final ListasPaquetes l) => () {
             final estados = estadosCatalogo(activas: l.activas, desactivadas: l.desactivadas, todasConQuitadas: l.todas);
             final presentes = [for (final a in appsPreinstaladas) if (estados.containsKey(a.paquete)) a];
@@ -270,7 +270,7 @@ class _SegundoPlanoPageState extends ConsumerState<SegundoPlanoPage> {
     final apps = ref.watch(apps30DiasProvider).value;
     Widget cuerpo;
     if (listas case AsyncData(value: null)) {
-      cuerpo = const _SinShizuku();
+      cuerpo = const SinShizuku();
     } else if (!acceso) {
       cuerpo = Tarjeta(
         titulo: 'Falta el acceso de uso',
@@ -301,7 +301,7 @@ class _SegundoPlanoPageState extends ConsumerState<SegundoPlanoPage> {
           Card(
             margin: const EdgeInsets.only(top: 8),
             child: SwitchListTile(
-              secondary: _Icono(a),
+              secondary: IconoApp(a),
               title: Text(a.nombre, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text(
                 a.tiempoPrimerPlanoMs < 60000 ? 'Casi sin uso en 30 días' : '${(a.tiempoPrimerPlanoMs / 60000).round()} min en 30 días',
@@ -382,7 +382,7 @@ class _CompilarJuegosPageState extends ConsumerState<CompilarJuegosPage> {
             style: secundario),
         const SizedBox(height: 12),
         if (listas case AsyncData(value: null))
-          const _SinShizuku()
+          const SinShizuku()
         else
           switch (juegos) {
             AsyncData(value: final l) when l.isEmpty => const Tarjeta(
@@ -395,7 +395,7 @@ class _CompilarJuegosPageState extends ConsumerState<CompilarJuegosPage> {
                   Card(
                     margin: const EdgeInsets.only(top: 8),
                     child: ListTile(
-                      leading: _Icono(j),
+                      leading: IconoApp(j),
                       title: Text(j.nombre, style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text(compilados.contains(j.paquete) ? 'Compilado al máximo' : 'Normal',
                           style: TextStyle(color: compilados.contains(j.paquete) ? t.colorScheme.primary : t.colorScheme.onSurfaceVariant)),

@@ -8,6 +8,7 @@ import 'categorias_page.dart';
 import 'duplicados_page.dart';
 import 'grandes_page.dart';
 import 'meses_page.dart';
+import 'whatsapp_page.dart';
 import '../sistema/sistema_page.dart';
 import '../mantenimiento/mantenimiento_page.dart';
 
@@ -37,6 +38,8 @@ class LimpiarPage extends ConsumerWidget {
           'Archivos de más de ${a.umbralGrandesMb} MB, del más pesado al más liviano.', const GrandesPage()),
       const _Herramienta(Icons.collections_outlined, 'Fotos duplicadas y parecidas',
           'Copias exactas y fotos casi iguales (ráfagas, repetidas).', DuplicadosPage()),
+      const _Herramienta(Icons.forum_outlined, 'WhatsApp',
+          'Fotos, videos y audios por tipo; lo que enviaste y lo más antiguo.', WhatsappPage()),
       const _Herramienta(Icons.screenshot_outlined, 'Capturas de pantalla',
           'Agrupadas por mes, para revisar las que ya no necesitas.', MesesPage.capturas()),
       _Herramienta(Icons.video_library_outlined, 'Videos antiguos',

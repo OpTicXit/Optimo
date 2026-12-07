@@ -85,4 +85,6 @@ dependencies {
     implementation("dev.rikka.shizuku:provider:13.1.5")
     // FileProvider para entregar el APK descargado al instalador de Android (solo variante github).
     "githubImplementation"("androidx.core:core-ktx:1.13.1")
+    // Historial de batería (opcional): una lectura cada 15 minutos, aunque la app esté cerrada.
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 }

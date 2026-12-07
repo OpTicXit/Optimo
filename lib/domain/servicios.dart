@@ -1,5 +1,6 @@
 import 'entidades.dart';
 import 'logica/bateria_salud.dart';
+import 'logica/juego.dart';
 import 'logica/rendimiento.dart';
 import 'logica/pantalla.dart';
 
@@ -13,6 +14,12 @@ abstract class ServicioDispositivo {
   Future<Hardware> hardware();
   Future<DetalleBateria> bateriaDetalle();
   Future<InfoPantalla> pantalla();
+
+  /// Historial de batería guardado por Android (csv, ver historial_bateria.dart). Vacío si está apagado.
+  Future<String> historialBateria();
+
+  /// Enciende o apaga el registro cada 15 minutos. Al apagarlo se borra lo guardado.
+  Future<void> activarHistorialBateria(bool si);
 }
 
 abstract class ServicioMedios {
@@ -21,6 +28,9 @@ abstract class ServicioMedios {
   Future<List<ArchivoMedio>> capturas();
   Future<List<ArchivoMedio>> videosAnteriores(DateTime antesDe);
   Future<List<ArchivoMedio>> imagenes();
+
+  /// Fotos, videos y audios de WhatsApp que Android deja ver. "carpeta" lleva la ruta.
+  Future<List<ArchivoMedio>> whatsapp();
   Future<List<int>?> miniatura(String uri, int lado);
 
   /// Borra con el diálogo del sistema (Android 11+). Devuelve los que se borraron
@@ -182,6 +192,20 @@ abstract class ServicioRendimiento {
 
   /// Paquete → true si tiene el segundo plano restringido. null si Shizuku no está listo.
   Future<Map<String, bool>?> segundoPlano(List<String> paquetes);
+
+  /// Valor de zen_mode (0 apagado, 1 prioridad, 2 silencio, 3 alarmas). null si no se pudo leer.
+  Future<String?> leerNoMolestar();
+
+  /// "priority", "alarms", "none" u "off". Necesita Shizuku.
+  Future<bool> noMolestar(String modo);
+
+  /// null si Shizuku no está listo.
+  Future<ResolucionPantalla?> leerResolucion();
+
+  /// `tamano`: "reset" o "AxB". `densidad`: "reset" o un número.
+  Future<bool> fijarResolucion(String tamano, String densidad);
+
+  Future<bool> abrirApp(String paquete);
 }
 
 /// Mediciones del benchmark (corren en hilos aparte).

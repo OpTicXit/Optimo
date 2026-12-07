@@ -164,7 +164,7 @@ class UsoApp {
       bytesApp == null ? null : bytesApp! + (bytesDatos ?? 0) + (bytesCache ?? 0);
 }
 
-enum OrigenLimpieza { archivosGrandes, duplicados, parecidas, capturas, videosAntiguos, categorias, apps, cache }
+enum OrigenLimpieza { archivosGrandes, duplicados, parecidas, capturas, videosAntiguos, categorias, apps, cache, whatsapp }
 
 /// Una limpieza confirmada por el usuario en el diálogo del sistema.
 class RegistroLimpieza {

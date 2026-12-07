@@ -21,6 +21,9 @@ import 'package:optimo/presentation/providers.dart';
 import 'package:optimo/presentation/rendimiento/apps_rendimiento_page.dart';
 import 'package:optimo/presentation/rendimiento/benchmark_page.dart';
 import 'package:optimo/presentation/rendimiento/rendimiento_page.dart';
+import 'package:optimo/presentation/rendimiento/juegos_page.dart';
+import 'package:optimo/presentation/limpiar/whatsapp_page.dart';
+import 'package:optimo/presentation/bateria/historial_bateria_page.dart';
 import 'package:optimo/presentation/soporte/soporte_page.dart';
 import 'package:optimo/presentation/sistema/sistema_page.dart';
 import 'package:optimo/core/tema.dart';
@@ -37,6 +40,7 @@ class Montaje {
   final PermisosFalso permisos;
   final HistorialEnMemoria historial;
   late final RendimientoFalso rendimiento;
+  late final DispositivoFalso dispositivo;
   final benchmark = BenchmarkFalso();
 }
 
@@ -61,6 +65,7 @@ Future<Montaje> montar(
       revision ?? RevisionFalsa(), CacheFalsa(appsF, estadoInicial: shizuku ?? const EstadoShizuku(instalado: false, activo: false, permitido: false)),
       actualizaciones ?? ActualizacionesFalsas());
   m.rendimiento = RendimientoFalso(permitido: shizuku?.permitido ?? false);
+  m.dispositivo = dispF;
   final repoAjustes = AjustesEnMemoria(ajustes);
   m.cache
     ..dispositivo = dispF
@@ -918,7 +923,7 @@ void main() {
       expect(find.textContaining('Reinícialo'), findsOneWidget);
       await tester.dragUntilVisible(find.text('Compilar juegos al máximo'), find.byType(Scrollable).last, const Offset(0, -250));
       expect(find.text('Quitar apps preinstaladas'), findsOneWidget);
-      expect(find.textContaining('necesita Shizuku'), findsNWidgets(3));
+      expect(find.textContaining('necesita Shizuku'), findsNWidgets(4));
     });
 
     testWidgets('benchmark: mide, guarda en el historial y compara con la anterior', (tester) async {
@@ -1027,6 +1032,104 @@ void main() {
         Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
         await tester.pumpAndSettle();
       }
+    });
+  });
+
+  group('1.8', () {
+    const conShizuku = EstadoShizuku(instalado: true, activo: true, permitido: true);
+
+    Future<void> abrir(WidgetTester tester, Widget pagina) async {
+      Navigator.of(tester.element(find.byType(Scaffold).first)).push(MaterialPageRoute<void>(builder: (_) => pagina));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('lanzador: prepara el teléfono, abre el juego y al terminar deja todo como estaba', (tester) async {
+      final m = await montar(tester, shizuku: conShizuku, ajustes: const Ajustes(introVista: true, resolucionJuego: 0.75));
+      m.cache.sistema['global:low_power'] = '1';
+      await abrir(tester, const LanzadorJuegosPage());
+      expect(find.text('1080 × 2400 → 810 × 1800 · la GPU dibuja 44 % menos píxeles'), findsOneWidget);
+      await verYTocar(tester, find.text('Jugar').first);
+      expect(m.rendimiento.acciones, containsAll(['dnd:priority', 'wm:810x1800:315']));
+      expect(m.rendimiento.abiertas, ['com.ejemplo.juego']);
+      expect(m.cache.modos['com.ejemplo.juego'], 'performance');
+      expect(m.cache.sistema['global:low_power'], '0');
+      expect(m.cache.sistema['system:min_refresh_rate'], '120');
+      expect(ultimoRepoAjustes.leer().sesionJuego?.paquete, 'com.ejemplo.juego');
+
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      expect(find.text('Jugando: Juego'), findsOneWidget);
+      await tester.tap(find.text('Terminé de jugar'));
+      await tester.pumpAndSettle();
+      expect(m.rendimiento.acciones, containsAll(['dnd:off', 'wm:reset:reset']));
+      expect(m.cache.modos['com.ejemplo.juego'], 'standard');
+      expect(m.cache.sistema['global:low_power'], '1');
+      expect(m.cache.sistema.containsKey('system:min_refresh_rate'), isFalse);
+      expect(ultimoRepoAjustes.leer().sesionJuego, isNull);
+      expect(find.text('Jugando: Juego'), findsNothing);
+    });
+
+    testWidgets('lanzador: la prueba de resolución vuelve sola a la normal', (tester) async {
+      final m = await montar(tester, shizuku: conShizuku, ajustes: const Ajustes(introVista: true, resolucionJuego: 0.67));
+      await abrir(tester, const LanzadorJuegosPage(prueba: Duration(seconds: 3)));
+      await tester.tap(find.text('Probar 3 segundos'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Así se ve a'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Así se ve a'), findsNothing);
+      expect(m.rendimiento.acciones.last, 'wm:reset:reset');
+    });
+
+    testWidgets('lanzador: sin Shizuku pide configurarlo', (tester) async {
+      await montar(tester);
+      await abrir(tester, const LanzadorJuegosPage());
+      expect(find.text('Necesita Shizuku'), findsOneWidget);
+      expect(find.text('Jugar'), findsNothing);
+    });
+
+    testWidgets('whatsapp: por tipo, enviados por ti y borrar', (tester) async {
+      final m = await montar(tester);
+      await abrir(tester, const WhatsappPage());
+      expect(find.text('Videos'), findsOneWidget);
+      expect(find.text('Notas de voz'), findsOneWidget);
+      expect(find.textContaining('enviados por ti'), findsOneWidget);
+      await tester.tap(find.text('Videos'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('9 archivos'), findsOneWidget);
+      await tester.tap(find.text('Enviados por ti'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('3 archivos'), findsOneWidget);
+      await tester.tap(find.textContaining('Borrar 3'));
+      await tester.pumpAndSettle();
+      if (find.text('Borrar').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Borrar').last);
+        await tester.pumpAndSettle();
+      }
+      expect(m.medios.borrados, hasLength(3));
+      expect(m.historial.todos().first.origen, OrigenLimpieza.whatsapp);
+      expect(find.text('No hay nada aquí. 👍'), findsOneWidget);
+    });
+
+    testWidgets('historial de batería: activar, ver el resumen y apagar borra los datos', (tester) async {
+      final m = await montar(tester);
+      m.dispositivo.historial = historialEjemplo(DateTime(2026, 12, 7, 18));
+      await abrir(tester, const HistorialBateriaPage());
+      expect(find.textContaining('Actívalo'), findsOneWidget);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(m.dispositivo.historialActivo, isTrue);
+      expect(find.text('4,0 % por hora'), findsOneWidget);
+      expect(find.text('unas 25 horas'), findsOneWidget);
+      await tester.tap(find.text('7 días'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hace 7 días'), findsOneWidget);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Apagar'));
+      await tester.pumpAndSettle();
+      expect(m.dispositivo.historialActivo, isFalse);
+      expect(ultimoRepoAjustes.leer().historialBateria, isFalse);
     });
   });
 }

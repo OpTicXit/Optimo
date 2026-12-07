@@ -44,6 +44,10 @@ class ShizukuHandler(private val ctx: Context) : MethodChannel.MethodCallHandler
             "listasPaquetes" -> listasPaquetes(result)
             "accionPaquete" -> accionPaquete(call.argument<String>("accion") ?: "", call.argument<String>("paquete") ?: "", result)
             "segundoPlano" -> segundoPlano(call.argument<List<String>>("paquetes") ?: emptyList(), result)
+            "leerNoMolestar" -> result.success(leerNoMolestar())
+            "noMolestar" -> noMolestar(call.argument<String>("modo") ?: "", result)
+            "leerResolucion" -> leerResolucion(result)
+            "fijarResolucion" -> fijarResolucion(call.argument<String>("tamano") ?: "", call.argument<String>("densidad") ?: "", result)
             else -> result.notImplemented()
         }
     }
@@ -287,6 +291,67 @@ class ShizukuHandler(private val ctx: Context) : MethodChannel.MethodCallHandler
                 correrSalida(arrayOf("cmd", "appops", "get", p, "RUN_ANY_IN_BACKGROUND"))?.contains("ignore") == true
             }
             android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(r) }
+        }.start()
+    }
+
+    // --- lanzador de juegos: No molestar y resolución ---
+
+    /** Settings.Global.zen_mode: 0 apagado, 1 prioridad, 2 silencio total, 3 solo alarmas. No necesita Shizuku. */
+    private fun leerNoMolestar(): String? = try {
+        android.provider.Settings.Global.getInt(ctx.contentResolver, "zen_mode").toString()
+    } catch (e: Throwable) {
+        null
+    }
+
+    private fun noMolestar(modo: String, result: MethodChannel.Result) {
+        if (!permitido() || modo !in setOf("priority", "alarms", "none", "off")) {
+            result.success(false)
+            return
+        }
+        Thread {
+            val salida = correrSalida(arrayOf("cmd", "notification", "set_dnd", modo))
+            val ok = salida != null && !salida.contains("Exception") && !salida.contains("Unknown")
+            android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(ok) }
+        }.start()
+    }
+
+    /** Salida cruda de `wm size` y `wm density`. */
+    private fun leerResolucion(result: MethodChannel.Result) {
+        if (!permitido()) {
+            result.success(null)
+            return
+        }
+        Thread {
+            val r = mapOf("tamano" to correrSalida(arrayOf("wm", "size")), "densidad" to correrSalida(arrayOf("wm", "density")))
+            android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(r) }
+        }.start()
+    }
+
+    private val formatoTamano = Regex("^(\\d{3,4})x(\\d{3,4})$")
+
+    /**
+     * Cambia la resolución con `wm size` / `wm density`. Solo acepta "reset" o valores razonables:
+     * nunca menos del 60 % de la pantalla física, para que todo siga siendo usable.
+     */
+    private fun fijarResolucion(tamano: String, densidad: String, result: MethodChannel.Result) {
+        if (!permitido()) {
+            result.success(false)
+            return
+        }
+        Thread {
+            val fisico = correrSalida(arrayOf("wm", "size"))?.let { Regex("Physical size:\\s*(\\d+)x(\\d+)").find(it) }
+            val fw = fisico?.groupValues?.get(1)?.toIntOrNull()
+            val fh = fisico?.groupValues?.get(2)?.toIntOrNull()
+            val m = formatoTamano.find(tamano)
+            val tamanoOk = tamano == "reset" || (m != null && fw != null && fh != null &&
+                m.groupValues[1].toInt() in 320..4000 && m.groupValues[2].toInt() in 320..4000 &&
+                m.groupValues[1].toInt() >= fw * 0.6 && m.groupValues[2].toInt() >= fh * 0.6)
+            val d = densidad.toIntOrNull()
+            val densidadOk = densidad == "reset" || (d != null && d in 120..800)
+            val ok = tamanoOk && densidadOk &&
+                correrSalida(arrayOf("wm", "size", tamano)) != null &&
+                correrSalida(arrayOf("wm", "density", densidad)) != null
+            android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(ok) }
         }.start()
     }
 

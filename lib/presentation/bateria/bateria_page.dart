@@ -13,6 +13,7 @@ import '../desarrollador/desarrollador_page.dart';
 import '../guiado/consejo.dart';
 import '../providers.dart';
 import '../sistema/sistema_page.dart';
+import 'historial_bateria_page.dart';
 import 'mantenimiento_bateria_page.dart';
 
 /// Batería: estado medido en vivo, salud estimada, consejos y ajustes que ahorran de verdad.
@@ -223,6 +224,14 @@ class _AFondo extends StatelessWidget {
           subtitle: const Text('Si el cargador y el cable cargan bien, y cuánto dura'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => ir(const MedicionBateriaPage()),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.timeline, color: color),
+          title: const Text('Historial', style: TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: const Text('Cuánto gasta por hora, cuánto dura una carga y si se calienta'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => ir(const HistorialBateriaPage()),
         ),
       ]),
     );

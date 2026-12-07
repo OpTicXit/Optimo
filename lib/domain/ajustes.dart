@@ -1,3 +1,4 @@
+import 'logica/juego.dart';
 import 'logica/rendimiento.dart';
 
 enum ModoTema { sistema, claro, oscuro }
@@ -21,6 +22,10 @@ class Ajustes {
     this.modosJuego = const {},
     this.benchmarks = const [],
     this.compilados = const {},
+    this.sesionJuego,
+    this.resolucionJuego = 1.0,
+    this.noMolestarJuego = true,
+    this.historialBateria = false,
   });
 
   /// Tamaño mínimo para "archivos grandes".
@@ -54,6 +59,16 @@ class Ajustes {
   /// Juegos compilados al máximo con Optimo (para poder volverlos a lo normal).
   final Set<String> compilados;
 
+  /// Partida en curso: lo que hay que restaurar al terminar. null = no hay ninguna.
+  final SesionJuego? sesionJuego;
+
+  /// Fracción de la resolución para jugar (1 = completa). Ver factoresResolucion.
+  final double resolucionJuego;
+  final bool noMolestarJuego;
+
+  /// Registro de batería cada 15 minutos (lo activa el usuario).
+  final bool historialBateria;
+
   static const opcionesMb = [10, 25, 50, 100, 250, 500, 1000];
   static const opcionesMeses = [3, 6, 12, 24];
 
@@ -73,6 +88,11 @@ class Ajustes {
     Map<String, String>? modosJuego,
     List<ResultadoBenchmark>? benchmarks,
     Set<String>? compilados,
+    SesionJuego? sesionJuego,
+    bool borrarSesion = false,
+    double? resolucionJuego,
+    bool? noMolestarJuego,
+    bool? historialBateria,
   }) =>
       Ajustes(
         umbralGrandesMb: umbralGrandesMb ?? this.umbralGrandesMb,
@@ -88,6 +108,10 @@ class Ajustes {
         modosJuego: modosJuego ?? this.modosJuego,
         benchmarks: benchmarks ?? this.benchmarks,
         compilados: compilados ?? this.compilados,
+        sesionJuego: borrarSesion ? null : (sesionJuego ?? this.sesionJuego),
+        resolucionJuego: resolucionJuego ?? this.resolucionJuego,
+        noMolestarJuego: noMolestarJuego ?? this.noMolestarJuego,
+        historialBateria: historialBateria ?? this.historialBateria,
       );
 
   Map<String, Object?> toJson() => {
@@ -104,6 +128,10 @@ class Ajustes {
         'juegos': modosJuego,
         'bench': [for (final b in benchmarks) b.toJson()],
         'compilados': compilados.toList(),
+        'sesion': sesionJuego?.toJson(),
+        'resJuego': resolucionJuego,
+        'dndJuego': noMolestarJuego,
+        'histBat': historialBateria,
       };
 
   factory Ajustes.fromJson(Map<String, Object?> j) => Ajustes(
@@ -123,6 +151,12 @@ class Ajustes {
             ResultadoBenchmark.fromJson((b as Map).map((k, v) => MapEntry(k as String, v))),
         ],
         compilados: {for (final c in (j['compilados'] as List?) ?? const []) c as String},
+        sesionJuego: j['sesion'] is Map
+            ? SesionJuego.fromJson((j['sesion']! as Map).map((k, v) => MapEntry(k as String, v)))
+            : null,
+        resolucionJuego: (j['resJuego'] as num?)?.toDouble() ?? 1.0,
+        noMolestarJuego: j['dndJuego'] as bool? ?? true,
+        historialBateria: j['histBat'] as bool? ?? false,
       );
 }
 

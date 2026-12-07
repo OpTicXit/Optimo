@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:optimo/app.dart';
 import 'package:optimo/data/almacen_local.dart';
 import 'package:optimo/domain/logica/bateria_salud.dart';
+import 'package:optimo/domain/logica/juego.dart';
 import 'package:optimo/domain/logica/pantalla.dart';
 import 'package:optimo/domain/logica/rendimiento.dart';
 import 'package:optimo/domain/ajustes.dart';
@@ -29,6 +30,9 @@ import 'package:optimo/presentation/providers.dart';
 import 'package:optimo/presentation/rendimiento/apps_rendimiento_page.dart';
 import 'package:optimo/presentation/rendimiento/benchmark_page.dart';
 import 'package:optimo/presentation/rendimiento/rendimiento_page.dart';
+import 'package:optimo/presentation/rendimiento/juegos_page.dart';
+import 'package:optimo/presentation/limpiar/whatsapp_page.dart';
+import 'package:optimo/presentation/bateria/historial_bateria_page.dart';
 import 'package:optimo/presentation/mantenimiento/mantenimiento_notifier.dart';
 import 'package:optimo/presentation/mantenimiento/mantenimiento_page.dart';
 import 'package:optimo/presentation/revision/revision_page.dart';
@@ -125,6 +129,11 @@ class _Dispositivo implements ServicioDispositivo {
   @override
   Future<InfoDispositivo> info() async => const InfoDispositivo(
       fabricante: 'Google', modelo: 'Pixel 8', android: '16', sdk: 36, abi: 'arm64-v8a', pantalla: '1080 × 2400');
+
+  @override
+  Future<String> historialBateria() async => historialEjemplo(DateTime(2026, 12, 7, 18));
+  @override
+  Future<void> activarHistorialBateria(bool si) async {}
 }
 
 class _Medios implements ServicioMedios {
@@ -163,6 +172,9 @@ class _Medios implements ServicioMedios {
   Future<List<ArchivoMedio>> borrar(List<ArchivoMedio> archivos) async => archivos;
   @override
   Future<void> abrir(ArchivoMedio archivo) async {}
+
+  @override
+  Future<List<ArchivoMedio>> whatsapp() async => whatsappEjemplo();
 }
 
 class _Apps implements ServicioApps {
@@ -248,6 +260,17 @@ class _Rendimiento implements ServicioRendimiento {
   Future<bool> accion(AccionPaquete accion, String paquete) async => true;
   @override
   Future<Map<String, bool>?> segundoPlano(List<String> paquetes) async => {for (final p in paquetes) p: false};
+
+  @override
+  Future<String?> leerNoMolestar() async => '0';
+  @override
+  Future<bool> noMolestar(String modo) async => true;
+  @override
+  Future<ResolucionPantalla?> leerResolucion() async => const ResolucionPantalla(ancho: 1080, alto: 2400, densidad: 420);
+  @override
+  Future<bool> fijarResolucion(String tamano, String densidad) async => true;
+  @override
+  Future<bool> abrirApp(String paquete) async => true;
 }
 
 class _Benchmark implements ServicioBenchmark {
@@ -338,6 +361,8 @@ void main() {
       tema: q['tema'] == 'claro' ? ModoTema.claro : ModoTema.oscuro,
       modoGuiado: q['guiado'] == '1',
       acento: Acento.values.asNameMap()[q['acento']] ?? Acento.verde,
+      resolucionJuego: 0.75,
+      historialBateria: true,
       benchmarks: [
         ResultadoBenchmark(fecha: DateTime(2026, 12, 7, 10, 30), cpuUnNucleo: 412, cpuMultinucleo: 2650, memoriaGbs: 14.2,
             escrituraMbs: 1240, aleatoriaIops: 5800),
@@ -377,6 +402,9 @@ void main() {
     'rendimiento' => const RendimientoPage(),
     'benchmark' => const BenchmarkPage(),
     'debloat' => const DebloatPage(),
+    'juegos' => const LanzadorJuegosPage(),
+    'whatsapp' => const WhatsappPage(),
+    'historial-bateria' => const HistorialBateriaPage(),
     _ => null,
   };
   if (ruta != null) {
@@ -386,4 +414,39 @@ void main() {
       navegador.currentState?.push(PageRouteBuilder<void>(pageBuilder: (_, _, _) => ruta));
     });
   }
+}
+
+/// Historial de ejemplo: [dias] días, una muestra cada 15 min, baja 4 %/h y carga de noche.
+String historialEjemplo(DateTime fin, {int dias = 3}) {
+  final b = StringBuffer();
+  var nivel = 80;
+  var cargando = false;
+  for (var t = fin.subtract(Duration(days: dias)); t.isBefore(fin); t = t.add(const Duration(minutes: 15))) {
+    if (t.hour == 23 && t.minute == 0) cargando = true;
+    if (cargando && nivel >= 100) cargando = false;
+    if (cargando) {
+      nivel = (nivel + 5).clamp(0, 100);
+    } else if (t.minute % 15 == 0) {
+      nivel = (nivel - 1).clamp(5, 100);
+    }
+    final temp = cargando ? 345 : 305 + (t.hour % 6) * 5;
+    b.writeln('${t.millisecondsSinceEpoch},$nivel,$temp,${cargando ? 1 : 0}');
+  }
+  return b.toString();
+}
+
+/// Archivos de WhatsApp de ejemplo.
+List<ArchivoMedio> whatsappEjemplo() {
+  const m = 'Android/media/com.whatsapp/WhatsApp/Media';
+  ArchivoMedio a(int id, String carpeta, int tamano, DateTime fecha, TipoMedio tipo) => ArchivoMedio(
+      id: id, uri: 'content://wa/$id', nombre: 'wa_$id', tamano: tamano, fecha: fecha, tipo: tipo, carpeta: '$m/$carpeta/');
+  const mb = 1024 * 1024;
+  return [
+    for (var i = 0; i < 6; i++) a(500 + i, 'WhatsApp Video', (60 - i * 8) * mb, DateTime(2025, 3 + i, 4), TipoMedio.video),
+    for (var i = 0; i < 3; i++) a(520 + i, 'WhatsApp Video/Sent', (40 - i * 10) * mb, DateTime(2026, 8, 2 + i), TipoMedio.video),
+    for (var i = 0; i < 8; i++) a(540 + i, 'WhatsApp Images', (3 + i % 3) * mb, DateTime(2026, 1 + i, 10), TipoMedio.imagen),
+    for (var i = 0; i < 4; i++) a(560 + i, 'WhatsApp Voice Notes/2026${40 + i}', mb ~/ 2, DateTime(2026, 10, 1 + i), TipoMedio.audio),
+    a(580, 'WhatsApp Animated Gifs', 2 * mb, DateTime(2026, 2, 1), TipoMedio.video),
+    a(581, 'WhatsApp Stickers', mb ~/ 10, DateTime(2026, 2, 1), TipoMedio.imagen),
+  ];
 }
