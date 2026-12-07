@@ -103,8 +103,9 @@ class MediosHandler(private val ctx: Context) : MethodChannel.MethodCallHandler 
         tipoFijo: String?,
         orden: String? = null,
         limite: Int = Int.MAX_VALUE,
-        filtro: ((Map<String, Any?>) -> Boolean)? = null,
+        // antes de filtro: las llamadas pasan el filtro como lambda final
         rutaComoCarpeta: Boolean = false,
+        filtro: ((Map<String, Any?>) -> Boolean)? = null,
     ): List<Map<String, Any?>> {
         val proyeccion = mutableListOf(
             MediaStore.MediaColumns._ID,
